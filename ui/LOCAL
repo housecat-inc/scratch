@@ -1,0 +1,11 @@
+# Paths under ui/ this repo owns. scripts/sync-ui.sh leaves them alone.
+app/
+dist/
+node_modules/
+package-lock.json
+package.json
+patches/
+tsconfig.json
+LOCAL
+UPSTREAM
+SKIP

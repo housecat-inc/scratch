@@ -1,0 +1,24 @@
+# Upstream paths under ui/ that scripts/sync-ui.sh does not copy: housecat's own
+# module, build, bundle server and Storybook, its browser test harness, and tests
+# that read the rest of the housecat repo or enforce its repo-wide policies.
+# Globs, relative to ui/. *_browser_test.go files and tests that import housecat's
+# app, testkit or tabletest are always skipped.
+go.mod
+go.sum
+package.json
+tsconfig.json
+vite.config.ts
+tsc.sh
+storybook
+uitest
+testjs
+lint-canary
+tools
+htmx
+cmd/browserschemas
+cmd/twsort
+dom/keystest
+dom/*_policy_test.go
+assets/assets.go
+assets/assets_test.go
+icons/icons_test.go

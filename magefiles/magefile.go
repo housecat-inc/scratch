@@ -290,7 +290,11 @@ func Check() error {
 	if err := sh.RunV("go", "vet", "./..."); err != nil {
 		return err
 	}
-	if err := sh.RunV("go", "run", "./cmd/checks", "./..."); err != nil {
+	pkgs, err := ownPackages()
+	if err != nil {
+		return err
+	}
+	if err := sh.RunV("go", append([]string{"run", "./cmd/checks"}, pkgs...)...); err != nil {
 		return err
 	}
 	if err := Tests(); err != nil {
@@ -389,4 +393,27 @@ func Uninstall() error {
 		return err
 	}
 	return sh.RunV("systemctl", "--user", "daemon-reload")
+}
+
+// ownPackages is every package but those synced from upstream into ui/
+// (scripts/sync-ui.sh), which follow housecat's conventions rather than this
+// repo's; ui/app is this repo's own.
+func ownPackages() ([]string, error) {
+	out, err := sh.Output("go", "list", "./...")
+	if err != nil {
+		return nil, err
+	}
+	module, err := sh.Output("go", "list", "-m")
+	if err != nil {
+		return nil, err
+	}
+	pkgs := []string{}
+	for _, pkg := range strings.Fields(out) {
+		rel := strings.TrimPrefix(pkg, module)
+		if strings.HasPrefix(rel, "/ui/") && !strings.HasPrefix(rel, "/ui/app") {
+			continue
+		}
+		pkgs = append(pkgs, pkg)
+	}
+	return pkgs, nil
 }
