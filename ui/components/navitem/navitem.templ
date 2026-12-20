@@ -285,7 +285,9 @@ const SectionHeaderClass = "group/nav-section sticky top-0 z-[1] flex cursor-poi
 const collapsedClipClass = "pointer-events-none absolute inset-y-0.5 start-0.5 z-20 w-[calc(var(--nav-row-icon-end)_+_var(--spacing)_*_4)] max-w-[calc(100%_-_var(--spacing))] overflow-hidden [--nav-row-icon-end:calc(var(--nav-row-icon-start)_+_var(--nav-row-icon-size)_-_var(--spacing)_*_0.5)]"
 
 // collapsedCoverClass slides with --nav-row-collapsed over the width animation
-// the collapsed column is planned with, and jumps under reduced motion. Its
-// feather is placed from the icon's end rather than from the cover's, so a
-// clip cut short by a narrow row never fades the icon itself.
-const collapsedCoverClass = "flex h-full w-full translate-x-[calc((var(--nav-row-collapsed)_-_1)_*_100%)] items-center bg-(--mail-sidebar-bg) bg-[linear-gradient(var(--nav-row-fill),var(--nav-row-fill))] [mask-image:linear-gradient(to_right,#000_var(--nav-row-icon-end),transparent_calc(var(--nav-row-icon-end)_+_var(--spacing)_*_4))] ps-[calc(var(--nav-row-icon-start)_-_var(--spacing)_*_0.5)] transition-[translate] duration-[180ms] ease-out motion-reduce:transition-none rtl:translate-x-[calc((1_-_var(--nav-row-collapsed))_*_100%)] rtl:[mask-image:linear-gradient(to_left,#000_var(--nav-row-icon-end),transparent_calc(var(--nav-row-icon-end)_+_var(--spacing)_*_4))]"
+// the collapsed column is planned with, and jumps under reduced motion and
+// while the window resizes (drawer.ts's data-resizing), when the column's
+// width jumps too. Its feather is placed from the icon's end rather than from
+// the cover's, so a clip cut short by a narrow row never fades the icon
+// itself.
+const collapsedCoverClass = "flex h-full w-full translate-x-[calc((var(--nav-row-collapsed)_-_1)_*_100%)] items-center bg-(--mail-sidebar-bg) bg-[linear-gradient(var(--nav-row-fill),var(--nav-row-fill))] [mask-image:linear-gradient(to_right,#000_var(--nav-row-icon-end),transparent_calc(var(--nav-row-icon-end)_+_var(--spacing)_*_4))] ps-[calc(var(--nav-row-icon-start)_-_var(--spacing)_*_0.5)] transition-[translate] duration-[180ms] ease-out group-data-resizing/drawer:transition-none motion-reduce:transition-none rtl:translate-x-[calc((1_-_var(--nav-row-collapsed))_*_100%)] rtl:[mask-image:linear-gradient(to_left,#000_var(--nav-row-icon-end),transparent_calc(var(--nav-row-icon-end)_+_var(--spacing)_*_4))]"

@@ -200,9 +200,15 @@ func (b IconProps) variant() IconVariant {
 	return b.Variant
 }
 
+// classes is an icon button's look. It transitions the properties an icon
+// button changes (its colours, opacity, shadow, transform and visibility, the
+// last of which the bottom bar's controls swap through), named one by one
+// rather than all: under transition-all it also eased inherited properties
+// it never sets, such as scrollbar-color, so a list that stopped scrolling
+// restyled every icon button in it on every frame for 150ms.
 func (b IconProps) classes() string {
 	return utils.TwMerge(
-		"inline-flex items-center justify-center gap-2 type-body-200-medium whitespace-nowrap text-muted-foreground transition-all",
+		"inline-flex items-center justify-center gap-2 type-body-200-medium whitespace-nowrap text-muted-foreground transition-[color,background-color,border-color,outline-color,fill,stroke,opacity,box-shadow,transform,translate,scale,rotate,visibility]",
 		"shrink-0 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 		"outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring",
 		"aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",

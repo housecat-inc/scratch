@@ -12,9 +12,7 @@
 // whose one state drives both, as the URL drives the chat rail, writes both.
 //
 // Nothing outside the drawer writes these attributes: callers go through
-// these functions, or through window.HousecatDrawer (./drawer). This module
-// has no side effects, so a script in another bundle imports it directly
-// rather than waiting on ui.js for the global.
+// these functions. This module has no side effects.
 
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

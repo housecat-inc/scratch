@@ -1,6 +1,9 @@
 package codex
 
-import "github.com/housecat-inc/scratch/ui/components/button"
+import (
+	"github.com/housecat-inc/scratch/ui/components/button"
+	"github.com/housecat-inc/scratch/ui/utils"
+)
 
 type ApprovalIn struct {
 	ApproveLabel string
@@ -46,7 +49,7 @@ templ Approval(in ApprovalIn) {
 				<p class="type-body-200">This request needs a form that is not supported here yet. You can decline it or stop the turn.</p>
 			}
 			<div data-approval-actions class="space-y-2">
-				<form hx-post={ in.URL } hx-target="closest [data-approval-actions]" hx-swap="innerHTML" hx-disabled-elt="find button" hx-status:4xx='{"target":"next [role=alert]","swap":"innerHTML"}' hx-status:5xx='{"target":"next [role=alert]","swap":"innerHTML"}' class="flex gap-2">
+				<form { utils.HxNonce(ctx)... } hx-post={ in.URL } hx-target="closest [data-approval-actions]" hx-swap="innerHTML" hx-disabled-elt="find button" hx-status:4xx='{"target":"next [role=alert]","swap":"innerHTML"}' hx-status:5xx='{"target":"next [role=alert]","swap":"innerHTML"}' class="flex gap-2">
 					if in.CanApprove {
 						@button.Button(button.Props{Type: button.TypeSubmit, Size: button.SizeSm, Attributes: templ.Attributes{"name": "action", "value": "accept"}}) {
 							{ in.ApproveLabel }

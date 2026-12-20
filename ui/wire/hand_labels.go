@@ -12,14 +12,10 @@ type FailureReviewOut struct {
 }
 
 // HandLabelSaveOut is /internal/labeling/:id/labels's answer to an autosave:
-// the label saved, whose id the form's next save builds on, and its state;
-// with apply_sender, how many other emails from the sender took it, or why
-// they did not all.
+// the label saved, whose id the form's next save builds on, and its state.
 type HandLabelSaveOut struct {
-	AppliedToSender  int    `json:"applied_to_sender,omitempty"`
-	ID               int64  `json:"id"`
-	SenderApplyError string `json:"sender_apply_error,omitempty"`
-	State            string `json:"state"`
+	ID    int64  `json:"id"`
+	State string `json:"state"`
 }
 
 // HandLabelTags are the tags of an email being labelled, as the label form

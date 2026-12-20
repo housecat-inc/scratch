@@ -1,10 +1,12 @@
 package codex
 
 import (
+	"github.com/housecat-inc/scratch/ui/utils"
 	"cmp"
 
 	"github.com/housecat-inc/scratch/ui/components/alert"
 	"github.com/housecat-inc/scratch/ui/components/button"
+	"github.com/housecat-inc/scratch/ui/clientaction"
 )
 
 func deleteConfirmID(in ChatIn) string {
@@ -22,6 +24,7 @@ func deleteTriggerAttributes(in ChatIn) templ.Attributes {
 		"aria-controls":    deleteConfirmID(in),
 		"aria-label":       "Delete conversation",
 		"data-chat-delete": true,
+		clientaction.Attribute: string(clientaction.ChatDeleteOpen),
 		"title":            "Delete conversation",
 	}
 }
@@ -45,7 +48,7 @@ func deleteTriggerAttributes(in ChatIn) templ.Attributes {
 // htmx re-enables the button only after htmx:finally:request, so focus returns
 // on the next task.
 templ DeleteConfirm(in ChatIn) {
-	<div
+	<div { utils.HxNonce(ctx)... }
 		id={ deleteConfirmID(in) }
 		data-chat-delete-confirm
 		hidden
@@ -64,6 +67,7 @@ templ DeleteConfirm(in ChatIn) {
 				@button.Button(button.Props{
 					Attributes: templ.Attributes{
 						"data-chat-delete-cancel": true,
+						clientaction.Attribute:    string(clientaction.ChatDeleteCancel),
 					},
 					Size:    button.SizeSm,
 					Variant: button.VariantOutline,
@@ -73,6 +77,7 @@ templ DeleteConfirm(in ChatIn) {
 				@button.Button(button.Props{
 					Attributes: templ.Attributes{
 						"data-chat-delete-submit":    true,
+						clientaction.Attribute:       string(clientaction.ChatDeleteSubmit),
 						"hx-delete":                  in.DeleteURL,
 						"hx-disable":                 "this",
 						"hx-status:4xx":              `{"target":"#` + deleteErrorID(in) + `","swap":"innerHTML"}`,

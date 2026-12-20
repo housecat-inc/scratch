@@ -1,23 +1,31 @@
 // The delegated script every selectbox on a page shares. The browser opens and
 // closes the list from the trigger's popovertarget and dismisses it on an
-// outside press; this module places it, moves focus through the options, and
-// writes the choice into the hidden input the form submits.
+// outside press; this module moves the cursor through the options and writes
+// the choice into the hidden input the form submits.
+//
+// The opening and closing themselves -- the toggle event, the trigger's open
+// state, placement, closing when focus leaves the trigger, giving focus back,
+// and finishing a closing the browser folded into the next opening -- belong
+// to the anchored popup module (ui/dom/popup.ts), which the selectbox
+// registers with as a family.
 //
 // Every selector here is a selectbox-* data-slot, and popover.ts reads only
 // popover-* ones, so the two scripts never act on each other's elements even
 // though both ride the same native popover.
 
-import { closingUnheard, hide, isOpen, show, supportsTopLayer } from "../../dom/dom";
+import { hide, isOpen, supportsTopLayer } from "../../dom/dom";
 import { on } from "../../dom/keys";
+import { registerPopup } from "../../dom/popup";
 import { isTypeaheadKey, typeahead } from "../../dom/typeahead";
 import { clearRequired, firstInvalid, reportRequired, validated, watchDisabled } from "../control/required";
-import { anchor, first, highlight as mark, highlighted, last, release, step } from "../listbox/listbox";
+import { first, highlight as mark, highlighted, last, step } from "../listbox/listbox";
 
 const ROOT = "[data-slot=selectbox]";
 const INPUT = "[data-slot=selectbox-input]";
 const TRIGGER = "[data-slot=selectbox-trigger]";
 const VALUE_LABEL = "[data-slot=selectbox-value] > [data-value]";
 const POSITIONER = "[data-slot=selectbox-positioner]";
+const POPUP = "[data-slot=selectbox-popup]";
 const ITEM = "[data-slot=selectbox-item]";
 const ITEM_TEXT = "[data-slot=selectbox-item-text]";
 
@@ -89,34 +97,30 @@ function select(parts: Parts, item: HTMLElement): void {
 // at a time.
 const buffer = typeahead();
 
-function opened(parts: Parts): void {
-  parts.trigger.setAttribute("aria-expanded", "true");
-  parts.trigger.setAttribute("data-popup-open", "");
-  anchor(parts.trigger, parts.positioner);
-  const pending = pendingCursor.get(parts.positioner);
-  pendingCursor.delete(parts.positioner);
-  highlight(parts, pending ?? restingItem(parts));
-}
+// The option the key opening a list asked for, handed from openFrom to the
+// family's opened, which runs within the same call.
+let opening: HTMLElement | undefined;
 
-function closed(parts: Parts): void {
-  // A pending cursor never outlives the open it was set for.
-  pendingCursor.delete(parts.positioner);
-  buffer.clear();
-  release(parts.positioner);
-  highlight(parts, null);
-  parts.trigger.setAttribute("aria-expanded", "false");
-  parts.trigger.removeAttribute("data-popup-open");
-  const active = document.activeElement;
-  if (!active || active === document.body || parts.positioner.contains(active)) {
-    parts.trigger.focus({ preventScroll: true });
-  }
-}
-
-// The keyboard cursor of a list a key opened, from that key until the toggle
-// event has placed the list and highlights it. The list answers keys as soon
-// as it shows, a task before that event, so a quick second key moves this
-// rather than a highlight on a list not yet in place.
-const pendingCursor = new WeakMap<HTMLElement, HTMLElement>();
+// The trigger keeps focus while the list is open, so focus leaving the
+// trigger is focus leaving the whole control, and it closes the list even
+// when focus goes nowhere: to another window, or a frame.
+const selectOf = registerPopup({
+  closed: ({ root }) => {
+    buffer.clear();
+    const parts = partsOf(root);
+    if (parts) highlight(parts, null);
+  },
+  dismissOnFocusLost: true,
+  focusOnTrigger: true,
+  opened: ({ root }) => {
+    const parts = partsOf(root);
+    if (parts) highlight(parts, opening ?? restingItem(parts));
+  },
+  popup: POPUP,
+  positioner: POSITIONER,
+  root: ROOT,
+  trigger: TRIGGER,
+});
 
 // restingItem is where a list's cursor starts with nothing else to go on: the
 // selected option, or else the first.
@@ -126,29 +130,28 @@ function restingItem(parts: Parts): HTMLElement | undefined {
 
 // cursorOf is the option a key on the open list moves from.
 function cursorOf(parts: Parts): HTMLElement | undefined {
-  return pendingCursor.get(parts.positioner) ?? highlightedItem(parts) ?? restingItem(parts);
+  return highlightedItem(parts) ?? restingItem(parts);
 }
 
 // moveCursor moves the keyboard cursor to item. No item -- a list with no
 // option to go to -- leaves the cursor where it is.
 function moveCursor(parts: Parts, item: HTMLElement | null | undefined): void {
-  if (!item) return;
-  if (pendingCursor.has(parts.positioner)) pendingCursor.set(parts.positioner, item);
-  else highlight(parts, item);
+  if (item) highlight(parts, item);
 }
 
-// openFrom opens the list at item. A list already open keeps its cursor: no
-// toggle event is coming to take up a pending one, which would otherwise
-// swallow every later key. A closing not yet heard is finished first, or the
-// last open's highlight would be left behind; see closingUnheard.
+// openFrom opens the list at item; a list already open keeps its cursor. The
+// anchored popup module opens it now, ahead of the toggle event, so the
+// cursor is in place for a quick second key, and finishes first any closing
+// the browser has yet to report, so the last open's cursor is not left
+// behind.
 function openFrom(parts: Parts, item: HTMLElement | null | undefined): void {
   if (isOpen(parts.positioner)) return;
-  if (closingUnheard(parts.trigger, parts.positioner)) closed(parts);
-  // Set before opening, since opening can highlight in the same task, and
-  // dropped again if it did not open: a list that never appeared would
-  // otherwise hand a long-dead keystroke to whoever opens it next.
-  if (item) pendingCursor.set(parts.positioner, item);
-  if (!show(parts.positioner) && item) pendingCursor.delete(parts.positioner);
+  opening = item ?? undefined;
+  try {
+    void selectOf(parts.root)?.show();
+  } finally {
+    opening = undefined;
+  }
 }
 
 // onClosedKey, onOpenKey and onKey answer whether they claim the key, which
@@ -246,19 +249,6 @@ function install(): void {
     openFrom(parts, restingItem(parts));
   }, true);
 
-  document.addEventListener(
-    "toggle",
-    (event) => {
-      const positioner = event.target;
-      if (!(positioner instanceof HTMLElement) || !positioner.matches(POSITIONER)) return;
-      const parts = partsOf(positioner);
-      if (!parts) return;
-      if (event.newState === "open") opened(parts);
-      else closed(parts);
-    },
-    true,
-  );
-
   // The list's keys are a router binding on the combobox, so they run before
   // anything around it that also answers them -- the chat rail closes on
   // Escape at narrow widths -- and it claims exactly the keys it acted on.
@@ -288,19 +278,6 @@ function install(): void {
     if (!item) return;
     const parts = partsOf(item);
     if (parts && cursorOf(parts) !== item) moveCursor(parts, item);
-  });
-
-  // Focus stays on the combobox while the list is open, so focus leaving the
-  // combobox is focus leaving the whole control.
-  document.addEventListener("focusout", (event) => {
-    if (!(event.target instanceof Element)) return;
-    const trigger = event.target.closest<HTMLElement>(TRIGGER);
-    if (!trigger) return;
-    const parts = partsOf(trigger);
-    if (!parts || !isOpen(parts.positioner)) return;
-    const next = event.relatedTarget;
-    if (next instanceof Element && (parts.positioner.contains(next) || next === parts.trigger)) return;
-    hide(parts.positioner);
   });
 }
 

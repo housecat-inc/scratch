@@ -8,6 +8,8 @@ import (
 	"github.com/housecat-inc/scratch/ui/components/inputpill"
 	"github.com/housecat-inc/scratch/ui/components/tooltip"
 	"github.com/housecat-inc/scratch/ui/utils"
+	"github.com/housecat-inc/scratch/ui/clientaction"
+	"maps"
 )
 
 type In struct {
@@ -46,33 +48,75 @@ type In struct {
 	// label changes client-side: an hx-live:text there keeps the tooltip
 	// saying what the label says.
 	SubmitTooltipAttributes templ.Attributes
-	Value                   string
+	// Footer lays the pill out as a column: the field across the pill's
+	// whole width, and its actions in a row under it at the end, so a long
+	// message wraps against the pill's edge rather than against Send.
+	Footer bool
+	Value  string
 }
 
 templ PromptInput(in In) {
 	@inputpill.InputPill(inputpill.Props{
 		Attributes: utils.MergeAttributes(formAttributes(in), in.Attributes),
+		Box:        in.Footer,
 		Class:      in.Class,
 		Slot:       "prompt-input",
 	}) {
-		if in.Above != nil {
+		if in.Footer {
+			// The footer row is the kit's Below, so the field reaches under
+			// it and a press anywhere in the box but on a control focuses
+			// the field. Its controls are all ControlHeight, as Below's
+			// reach expects of one row.
+			<div class="flex min-w-0 flex-1 flex-col self-stretch">
+				if in.Above != nil {
+					@in.Above
+				}
+				@inputpill.Stack() {
+					// With nothing beside it, the text keeps the same space
+					// from the box's right edge as from its left.
+					@inputpill.Field(inputpill.FieldProps{Attributes: fieldAttributes(in), Class: "pr-3", Multiline: true, Value: in.Value})
+					@inputpill.Below(inputpill.BelowProps{Class: "justify-end"}) {
+						{ children... }
+						@submit(in)
+					}
+				}
+			</div>
+		} else if in.Above != nil {
+			// Above is a header across the whole pill, Send included, with
+			// the field and its actions in a row under it as the pill lays
+			// them out without one.
 			<div class="flex min-w-0 flex-1 flex-col self-stretch">
 				@in.Above
-				@fieldColumn(in)
+				<div class="flex min-w-0 items-end gap-2">
+					@fieldColumn(in)
+					@actions(in, "") {
+						{ children... }
+					}
+				</div>
 			</div>
 		} else {
 			@fieldColumn(in)
-		}
-		@inputpill.Actions() {
-			{ children... }
-			if in.SubmitTooltip != "" {
-				@submitTooltip(in) {
-					@submitButton(in)
-				}
-			} else {
-				@submitButton(in)
+			@actions(in, "") {
+				{ children... }
 			}
 		}
+	}
+}
+
+templ actions(in In, class string) {
+	@inputpill.Actions(inputpill.ActionsProps{Class: class}) {
+		{ children... }
+		@submit(in)
+	}
+}
+
+templ submit(in In) {
+	if in.SubmitTooltip != "" {
+		@submitTooltip(in) {
+			@submitButton(in)
+		}
+	} else {
+		@submitButton(in)
 	}
 }
 
@@ -121,7 +165,7 @@ func formAttributes(in In) templ.Attributes {
 	// fact -- and, without the app layout's KeysStub, no HousecatKeys at all --
 	// and there Enter types a new line rather than throwing.
 	if in.SubmitOnEnter {
-		attrs["data-submit-on-enter"] = true
+		maps.Copy(attrs, clientaction.Attributes(clientaction.SubmitOnEnter))
 	}
 	return attrs
 }

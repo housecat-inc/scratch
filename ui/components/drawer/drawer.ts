@@ -17,14 +17,16 @@
 // is shown, not modal, and leaves the page live, since the tour's own
 // controls are in it.
 //
-// The docked record, data-docked, is ./records' setDocked, published on
-// window.HousecatDrawer beside open and close. None of them touches the
-// other record.
+// The docked record, data-docked, is ./records' setDocked. ./peek's peek and
+// fold lay a collapsed column's panel over the content and put it back. None
+// of them touches the other record.
 
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
+import { keys as keyRouter } from "../../dom/keys";
 import { compact } from "../../dom/viewport";
+import { fold, peek } from "./peek";
 import { backdrop, collapsible, docked, isOpen, SELF, setDocked, setOpen } from "./records";
 
 type OpenOptions = { focus?: boolean; opener?: Element | null };
@@ -32,12 +34,18 @@ type CloseOptions = { restoreFocus?: boolean };
 
 declare global {
   interface Window {
+    // Only the browser tests read HousecatDrawer now, through page.Eval, to
+    // open, close, dock and peek a drawer; modules import these functions
+    // from here, ./peek and ./records. Removing it, once those tests drive
+    // the page another way, is a follow-up.
     HousecatDrawer: {
       close: typeof close;
       collapsible: typeof collapsible;
       docked: typeof docked;
+      fold: typeof fold;
       isOpen: typeof isOpen;
       open: typeof open;
+      peek: typeof peek;
       setDocked: typeof setDocked;
     };
   }
@@ -77,9 +85,9 @@ export function open(el: Element, options: OpenOptions = {}): void {
     el.toggleAttribute("data-drawer-modal", true);
     dialog(el, modalBelowDocked(el));
   }
-  window.HousecatKeys.settle();
+  keyRouter.settle();
   if (options.focus === false) return;
-  const first = window.HousecatKeys.tabbable(el)[0];
+  const first = keyRouter.tabbable(el)[0];
   if (first instanceof HTMLElement) first.focus();
 }
 
@@ -91,13 +99,13 @@ export function close(el: Element, options: CloseOptions = {}): void {
   setOpen(el, false);
   el.removeAttribute("data-drawer-modal");
   dialog(el, false);
-  window.HousecatKeys.settle();
+  keyRouter.settle();
   const opener = openers.get(el);
   openers.delete(el);
   if (options.restoreFocus === true && opener instanceof HTMLElement && opener.isConnected) opener.focus();
 }
 
-window.HousecatDrawer = { close, collapsible, docked, isOpen, open, setDocked };
+window.HousecatDrawer = { close, collapsible, docked, fold, isOpen, open, peek, setDocked };
 
 // While the window is being resized, and for 120ms after its last resize
 // event, every drawer carries data-resizing, which drops its transitions
@@ -189,7 +197,7 @@ function visible(el: Element): boolean {
 // for the sidebar folded into its closed sheet -- else nowhere.
 function refuge(el: Element): HTMLElement | null {
   const candidates = shown(el)
-    ? window.HousecatKeys.tabbable(el)
+    ? keyRouter.tabbable(el)
     : el.id
     ? [...document.querySelectorAll(`[data-drawer-trigger="${CSS.escape(el.id)}"]`)]
     : [];
@@ -254,7 +262,7 @@ compact().addEventListener("change", (event) => {
 // that layer's id in data-drawer-over on the aside, space separated, and the
 // router keeps it above that layer: the drawer itself names no layer of the
 // page it is drawn on. The attribute is on only the drawers that set it.
-window.HousecatKeys.layer({
+keyRouter.layer({
   back: true,
   escape: (_event, el) => {
     if (el) close(el, { restoreFocus: true });
@@ -262,7 +270,7 @@ window.HousecatKeys.layer({
   },
   id: "self-drawer",
   initial: (el) => {
-    const first = el ? window.HousecatKeys.tabbable(el)[0] : undefined;
+    const first = el ? keyRouter.tabbable(el)[0] : undefined;
     return first instanceof HTMLElement ? first : null;
   },
   match: `${SELF}[data-compact=modal][data-drawer-open]`,

@@ -36,5 +36,5 @@ func MarkdownWithLinks(text string, attributes LinkAttributes) templ.Component {
 	if err := markdown.Convert([]byte(text), &buf); err != nil {
 		return templ.Raw(templ.EscapeString(text))
 	}
-	return templ.Raw(string(linkAttributes(markdownPolicy.SanitizeBytes(buf.Bytes()), attributes)))
+	return linkedHTML(markdownPolicy.SanitizeBytes(buf.Bytes()), attributes)
 }

@@ -21,7 +21,8 @@ const (
 	// SidebarWidth is the docked sidebar's width, --shell-sidebar-width.
 	SidebarWidth = "16rem"
 	// SidebarCollapsedWidth is the icon-only sidebar's width,
-	// --shell-sidebar-collapsed-width. Nothing collapses the sidebar yet.
+	// --shell-sidebar-collapsed-width. The sidebar drawer falls back to it
+	// where the token is not declared.
 	SidebarCollapsedWidth = "3.5rem"
 	// ChatRailWidth is the docked chat rail's width, --shell-rail-width.
 	ChatRailWidth = "400px"
@@ -36,7 +37,10 @@ const (
 // docked but has less room than the sidebar and main's minimum, plus the rail
 // when it is open. They measure the viewport rather than main, so collapsing
 // the sidebar cannot change the answer. Scripts read them from
-// window.HousecatViewport, as narrow and narrowWithRail.
+// window.HousecatViewport, as narrow and narrowWithRail, and
+// ui/dom/sidebarcollapse.ts collapses the sidebar while they hold; the
+// sidebar's collapse variants in app/assets/css/input.css spell them out for
+// the first paint, pinned to these by TestSidebarCollapseVariants.
 const (
 	NarrowQuery         = "(" + dockedWidth + " <= width < calc(" + SidebarWidth + " + " + MainMinWidth + "))"
 	NarrowWithRailQuery = "(" + dockedWidth + " <= width < calc(" + SidebarWidth + " + " + ChatRailWidth + " + " + MainMinWidth + "))"

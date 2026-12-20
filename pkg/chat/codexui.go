@@ -638,3 +638,7 @@ func render(w http.ResponseWriter, r *http.Request, c templ.Component) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = c.Render(r.Context(), w)
 }
+
+func init() {
+	codexui.StarterPrompts = []string{"What changed on this branch?", "Review my open tasks", "Find failing tests and fix them"}
+}

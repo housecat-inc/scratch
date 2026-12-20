@@ -219,6 +219,10 @@ declare global {
   }
 }
 
+// CONTENT_CHANGED is the event a change's answer raises to have the page
+// drawn again (contentChangedEvent, app/srv/htmx_outcomes.go).
+export const CONTENT_CHANGED = "housecat:content-changed";
+
 let current: Nav | null = null;
 let landing: Nav | null = null;
 const navs = new WeakMap<HtmxCtx, Nav>();
@@ -610,6 +614,12 @@ function install(): void {
     hooks.restore.forEach((fn) => fn(restore));
     void window.htmx!.ajax("GET", partial(url), { returning: true, swap: "innerHTML", target: "[data-mail-content]" });
   });
+
+  // A change whose answer says the page shows it now (HX-Trigger,
+  // contentChangedEvent in app/srv/htmx_outcomes.go) draws the page again.
+  // htmx raises the event on the element that asked, or on the document once
+  // a swap has taken that element out, so it is heard here either way.
+  document.addEventListener(CONTENT_CHANGED, () => reload());
 
   // A page the browser brings back from its back-forward cache comes back
   // as it was left, a navigation in flight included: the record is dropped

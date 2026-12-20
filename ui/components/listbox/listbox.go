@@ -127,7 +127,7 @@ const FieldTriggerTextStart = "-ms-(--listbox-trigger-inset)"
 
 // PopupClass paints a listbox popup like the app's other menus. It is never
 // narrower than its trigger: --anchor-width is the trigger's width, which
-// listbox.ts writes on the positioner before placing it.
+// ui/floating writes on the positioner before placing it.
 const PopupClass = "max-h-80 min-w-[var(--anchor-width)] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none"
 
 // PopupSurfaceClass paints a popup like the app's other menus, without

@@ -1,0 +1,7 @@
+{
+  "componentsDir": "components",
+  "utilsDir": "utils",
+  "moduleName": "github.com/housecat-inc/ui",
+  "jsDir": "../app/assets/js",
+  "jsPublicPath": "/assets/js"
+}

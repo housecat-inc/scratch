@@ -51,10 +51,10 @@ templ QueueContents(items []QueuedMessage) {
 							<p class="type-body-200 break-words whitespace-pre-wrap">@queuedMessageText(item)</p>
 						</div>
 						if item.Status == "failed" {
-							<button type="button" class="rounded px-2 py-1 type-caption-100 hover:bg-muted" hx-post={ item.URL } hx-target="closest [data-chat-queue]" hx-swap="innerMorph" { queueErrorAttributes(item.ID)... }>Continue</button>
+							<button { utils.HxNonce(ctx)... } type="button" class="rounded px-2 py-1 type-caption-100 hover:bg-muted" hx-post={ item.URL } hx-target="closest [data-chat-queue]" hx-swap="innerMorph" { queueErrorAttributes(item.ID)... }>Continue</button>
 						}
 						if item.Status!="sending" && item.Status!="sent" {
-							<button type="button" class="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Delete queued message" hx-delete={ item.URL } hx-target="closest [data-chat-queue]" hx-swap="innerMorph" { queueErrorAttributes(item.ID)... }>
+							<button { utils.HxNonce(ctx)... } type="button" class="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Delete queued message" hx-delete={ item.URL } hx-target="closest [data-chat-queue]" hx-swap="innerMorph" { queueErrorAttributes(item.ID)... }>
 								@icons.Render(icons.Delete, icons.Props{Size: 14})
 							</button>
 						}

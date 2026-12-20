@@ -13,8 +13,9 @@ import (
 // Title, Description and Close. Portal is the native popover attribute on the
 // Positioner: the browser puts it in the top layer, toggles it from any button
 // whose popovertarget names it, closes it on an outside press or Escape, and
-// hands focus back when it closes. popover.ts adds what the platform leaves
-// out -- placement through floating.ts, focus into the popup, closing when
+// hands focus back when it closes. popover.ts, with the anchored popup module
+// (ui/dom/popup.ts), adds what the platform leaves out -- placement through
+// floating.ts, focus into the popup, closing when
 // focus tabs out, hover triggers, the focus trap for a modal popover, and the
 // data attributes Base UI styles by.
 //

@@ -39,6 +39,9 @@ type ChatIn struct {
 	ModelOptions      []ModelOption
 	NewChatURL        string
 	PageURL           string
+	// PageSharingPaused is whether the user switched page sharing off in
+	// the chat: its messages then tell the agent so, and no page.
+	PageSharingPaused bool
 	// Pages is the page each user message was sent from, by client id. The
 	// message's text is only what the user typed; its page shows after it
 	// as a link.
@@ -73,6 +76,7 @@ type ChatIn struct {
 type ModelOption struct {
 	Description string
 	Label       string
+	Provider    string
 	Value       string
 }
 
@@ -81,7 +85,7 @@ type ModelOption struct {
 // it with the panel as the request's source, and the newer open is the one
 // the user wants. The /codex page's panel keeps htmx's queue.
 templ Chat(in ChatIn) {
-	<section
+	<section { utils.HxNonce(ctx)... }
 		id={ cmp.Or(in.ID, "codex-content") }
 		data-chat
 		class={ utils.TwMerge("group/chat flex min-h-0 min-w-0 flex-1 flex-col", utils.If(in.ID == MailContentID, "relative [--scroll-footer-height:8.125rem]")) }
@@ -103,7 +107,7 @@ templ Chat(in ChatIn) {
 		aria-label="Chat transcript"
 		hx-on:input="const scroll = this.querySelector('[data-chat-scroll]'); if (scroll.dataset.follow === 'true') { scroll.scrollTop = scroll.scrollHeight; scroll.dataset.scrollTop = scroll.scrollTop }"
 	>
-		<div
+		<div { utils.HxNonce(ctx)... }
 			id={ cmp.Or(in.ID, "codex-content") + "-scroll-" + in.SelectedID }
 			class={ utils.TwMerge("min-h-0 flex-1 overflow-y-auto overscroll-contain", utils.If(in.SelectedID == "", "flex flex-col"), utils.If(in.ID == MailContentID, bottomfade.ScrollerClass)) }
 			data-chat-scroll
@@ -114,7 +118,7 @@ templ Chat(in ChatIn) {
 			hx-on:scroll="if (event.target !== this) return; const top = this.scrollTop; const remaining = this.scrollHeight - top - this.clientHeight; data.follow = remaining <= 1 || (top >= data.scrollTop && remaining < 80); data.scrollTop = top"
 			hx-on:htmx:after:swap="if (data.follow) { this.scrollTop = this.scrollHeight; data.scrollTop = this.scrollTop }"
 		>
-			<div
+			<div { utils.HxNonce(ctx)... }
 				id={ cmp.Or(in.ID, "codex-content") + "-transcript-" + in.SelectedID }
 				if in.SelectedID == "" {
 					class="flex flex-1 flex-col group-has-[[data-outgoing]]/chat:flex-none group-has-[[data-chat-entries]:not(:empty)]/chat:flex-none"
@@ -165,7 +169,7 @@ templ ChatContents(in ChatIn) {
 
 templ chatContents(in ChatIn) {
 	if in.DocumentTitle {
-		<span hidden data-chat-document-title={ cmp.Or(in.Title, "New Chat") } hx-live="if (document.title !== String(data.chatDocumentTitle)) document.title = data.chatDocumentTitle"></span>
+		<span { utils.HxNonce(ctx)... } hidden data-chat-document-title={ cmp.Or(in.Title, "New Chat") } hx-live="if (document.title !== String(data.chatDocumentTitle)) document.title = data.chatDocumentTitle"></span>
 	}
 	if in.SelectedID == "" {
 		<div class="sticky top-0 z-10 bg-background/80 backdrop-blur-md max-docked:bg-background max-docked:pt-(--topbar-inset) max-docked:backdrop-blur-none" data-chat-header>
@@ -231,7 +235,7 @@ templ ActivityNotice(notice ChatNotice) {
 		if notice.Subject != "" {
 			<p class="type-body-200 break-words whitespace-pre-wrap">{ notice.Subject }</p>
 		}
-		<time datetime={ notice.Time.UTC().Format("2006-01-02T15:04:05Z") } class="type-caption-200 text-muted-foreground" hx-live:text="new Date(this.dateTime).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})">{ notice.Time.UTC().Format("Jan 2, 15:04 UTC") }</time>
+		<time { utils.HxNonce(ctx)... } datetime={ notice.Time.UTC().Format("2006-01-02T15:04:05Z") } class="type-caption-200 text-muted-foreground" hx-live:text="new Date(this.dateTime).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})">{ notice.Time.UTC().Format("Jan 2, 15:04 UTC") }</time>
 		if notice.URL != "" {
 			@linkchip.Chip(linkchip.In{Attributes: noticeLinkAttributes(ctx, notice.URL), Label: "View email", URL: notice.URL})
 		}

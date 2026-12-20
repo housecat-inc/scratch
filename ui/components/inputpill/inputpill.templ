@@ -45,6 +45,10 @@ const (
 )
 
 type Props struct {
+	// Box draws the pill as a rounded box, for one that is never a single line
+	// tall, such as a field with a row of actions under it: its corners are
+	// then the squircle-* corner utilities', so a caller can square one.
+	Box bool
 	Attributes templ.Attributes
 	Class      string
 	// Slot is the shell's data-slot. A caller with selectors of its own
@@ -95,11 +99,20 @@ func (p Props) variant() Variant {
 
 func (p Props) classes() string {
 	return utils.TwMerge(
-		"squircle-pill flex w-full border squircle-pill-max-[calc(var(--spacing-pill)/2)] group/input-pill",
+		"flex w-full border group/input-pill",
+		// A box is never one line tall, so it needs no pill: the squircle
+		// corner utilities shape it, and a caller can square one corner.
+		utils.IfElse(p.Box, "squircle-[calc(var(--spacing-pill)/2)]", "squircle-pill squircle-pill-max-[calc(var(--spacing-pill)/2)]"),
 		utils.IfElse(p.variant() == VariantSearch,
 			"squircle-pill-max-[20px] h-10 min-h-10 items-center gap-1 border-transparent bg-muted p-[3px] focus-within:border-ring focus-within:bg-background",
-			"min-h-pill items-end gap-2 border-border bg-popover shadow-[0_1px_2px_rgba(60,64,67,0.10)] focus-within:border-[color-mix(in_srgb,var(--primary)_45%,var(--border))]",
+			"min-h-pill items-end gap-2 border-border bg-popover shadow-[0_1px_2px_rgba(60,64,67,0.10)]",
 		),
+		// A box takes the focus colour only while its field has focus, not
+		// while a control in its row does.
+		utils.If(p.variant() != VariantSearch, utils.IfElse(p.Box,
+			"has-[[data-slot=input-pill-field]:focus]:border-[color-mix(in_srgb,var(--primary)_45%,var(--border))]",
+			"focus-within:border-[color-mix(in_srgb,var(--primary)_45%,var(--border))]",
+		)),
 		"has-[textarea]:overflow-clip has-[textarea]:[overflow-clip-margin:8px]",
 		p.Class,
 	)

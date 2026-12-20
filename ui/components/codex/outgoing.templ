@@ -87,7 +87,7 @@ const newChatSurface = "group-[:not(:has([data-outgoing],[data-chat-entries]:not
 templ Outgoing(in ChatIn) {
 	@OutgoingScript()
 	<div class={ utils.TwMerge("mx-auto w-full max-w-4xl space-y-3 pt-6 pr-[var(--entry-list-p-r)] pb-4 pl-[var(--entry-list-p-l)] group-has-[[data-chat-entries]:not(:empty)]/chat:-mt-6 group-has-[[data-chat-entries]:not(:empty)]/chat:pt-5", utils.If(in.SelectedID == "", newChatSurface)) } data-outgoing-surface>
-		<div
+		<div { utils.HxNonce(ctx)... }
 			class="empty:hidden"
 			data-chat-queue
 			hx-trigger="load, every 3s, codex:queued"
@@ -101,9 +101,9 @@ templ Outgoing(in ChatIn) {
 			<div class="group/outgoing" data-outgoing>
 				@UserMessage(nil)
 				<div class="flex flex-col items-end">
-					<div data-outgoing-state class="sr-only type-caption-100 text-muted-foreground group-has-[[data-outgoing-dismiss]:not([hidden])]/outgoing:not-sr-only" aria-live="polite">Sending…</div>
+					<div { utils.HxNonce(ctx)... } data-outgoing-state hx-status:4xx={ `{"swap":"innerHTML"}` } hx-status:5xx={ `{"swap":"innerHTML"}` } class="sr-only type-caption-100 text-muted-foreground group-has-[[data-outgoing-dismiss]:not([hidden])]/outgoing:not-sr-only" aria-live="polite">Sending…</div>
 					<div class="flex gap-3">
-						<button data-outgoing-action="resend" hidden type="button" class="mt-1 type-caption-100 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50" hx-live:disabled="!window.housecatCodexSendable(this.closest('[data-chat]'))">Resend</button>
+						<button { utils.HxNonce(ctx)... } data-outgoing-action="resend" hidden type="button" class="mt-1 type-caption-100 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50" hx-live:disabled="!window.housecatCodexSendable(this.closest('[data-chat]'))">Resend</button>
 						<button data-outgoing-dismiss hidden type="button" class="mt-1 type-caption-100 text-muted-foreground hover:text-foreground">Delete</button>
 					</div>
 				</div>

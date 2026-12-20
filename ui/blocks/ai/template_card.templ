@@ -1,0 +1,36 @@
+package ai
+
+import (
+	"github.com/housecat-inc/scratch/ui/icons"
+)
+
+type TemplateItem struct {
+	Description string
+	Installed   bool
+	Slug        string
+	Title       string
+}
+
+// TemplateCardItem is a project template's card: its title and description,
+// marked with a check once installed. profile_copy installs the template the
+// card names when it is clicked.
+templ TemplateCardItem(item TemplateItem) {
+	if item.Installed {
+		<button data-slot="project-template-card" class="template-card flex flex-col justify-start rounded-lg border border-green-500 bg-green-50 p-3 text-left type-body-200 transition-colors hover:bg-green-100 dark:bg-green-950/20 dark:hover:bg-green-950/40" data-template={ item.Slug }>
+			<span class="flex items-center gap-1.5 type-bold text-green-700 dark:text-green-400">
+				@icons.Render(icons.Complete, icons.Props{Size: 14})
+				{ item.Title }
+			</span>
+			if item.Description != "" {
+				<span class="mt-1 type-caption-100 text-muted-foreground">{ item.Description }</span>
+			}
+		</button>
+	} else {
+		<button data-slot="project-template-card" class="template-card flex flex-col justify-start rounded-lg border p-3 text-left type-body-200 transition-colors hover:bg-muted/50" data-template={ item.Slug }>
+			<b>{ item.Title }</b>
+			if item.Description != "" {
+				<span class="mt-1 type-caption-100 text-muted-foreground">{ item.Description }</span>
+			}
+		</button>
+	}
+}

@@ -31,7 +31,7 @@ type ThreadsListIn struct {
 templ Threads(in ThreadsIn) {
 	<section class={ utils.TwMerge("flex min-h-0 flex-col gap-3 py-3", in.Class) } aria-label="Codex chats" data-codex-threads data-filter="">
 		<div class="px-5 pt-2 type-label-100 text-muted-foreground">Recent chats</div>
-		<div
+		<div { utils.HxNonce(ctx)... }
 			if in.EventsURL != "" {
 				hx-sse:connect={ in.EventsURL }
 			}
@@ -54,7 +54,7 @@ templ ThreadsList(in ThreadsListIn) {
 	}
 	<ul class="mt-1" aria-label="Recent Codex chats">
 		for _, thread := range in.Threads {
-			<li id={ "codex-thread-" + thread.ID } data-thread-title={ strings.ToLower(thread.Title) } data-thread-status={ thread.Status } hx-live:hidden="!this.dataset.threadTitle.includes(data.filter)">
+			<li { utils.HxNonce(ctx)... } id={ "codex-thread-" + thread.ID } data-thread-title={ strings.ToLower(thread.Title) } data-thread-status={ thread.Status } hx-live:hidden="!this.dataset.threadTitle.includes(data.filter)">
 				@navitem.NavItem(navitem.In{Current: navitem.PageIf(thread.ID == in.SelectedID), Attributes: threadAttributes(in, thread), Href: thread.Href, Label: thread.Title}) {
 					@LiveStatusDots(LiveStatusDotsIn{Status: thread.Status})
 				}
@@ -62,7 +62,7 @@ templ ThreadsList(in ThreadsListIn) {
 		}
 	</ul>
 	if len(in.Threads) > 0 {
-		<p class="px-2 py-2 type-body-200 text-muted-foreground" hidden hx-live:hidden="Array.from(this.previousElementSibling.children).some(row => row.dataset.threadTitle.includes(data.filter))">No matching chats.</p>
+		<p { utils.HxNonce(ctx)... } class="px-2 py-2 type-body-200 text-muted-foreground" hidden hx-live:hidden="Array.from(this.previousElementSibling.children).some(row => row.dataset.threadTitle.includes(data.filter))">No matching chats.</p>
 	}
 }
 

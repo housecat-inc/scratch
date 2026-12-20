@@ -70,7 +70,7 @@ const (
 // collapses to CollapsedHidden goes out of sight, its contents out of the
 // tab order and the accessibility tree, as the chat rail does. One that
 // collapses to any other width stays a column of that width, its contents
-// still there and narrowed with it, as the sidebar's icon column will.
+// still there and narrowed with it, as the sidebar's collapsed column is.
 type Collapse string
 
 const (
@@ -433,14 +433,21 @@ func (p Props) classes() string {
 
 // collapseClasses are a collapsible drawer's docked states. Each side spells
 // its peek margin out whole, since Tailwind only finds a class it can read
-// in the source.
+// in the source. A peeking panel floats over the content it overlays with an
+// elevation shadow, which comes and goes with the width. A column drawer --
+// the sidebar -- collapses, peeks and folds over --shell-sidebar-duration,
+// one of the sidebar's timings in ui/css/theme.css, which peek.ts reads its
+// delays beside; one that collapses out of sight keeps the 150ms its clip
+// box's visibility is timed to.
 func (p Props) collapseClasses(left bool) string {
 	collapse := p.collapse()
 	if collapse == CollapseNone {
 		return ""
 	}
 	return utils.TwMerge(
-		"docked:transition-[width,margin] motion-reduce:docked:transition-none",
+		"docked:transition-[width,margin,box-shadow] motion-reduce:docked:transition-none",
+		utils.If(collapse == CollapseColumn, "docked:duration-(--shell-sidebar-duration)"),
+		"data-[docked=peek]:docked:shadow-[0_8px_32px_rgb(0_0_0/0.18)]",
 		"data-[docked=collapsed]:docked:w-[var(--drawer-collapsed-width)]",
 		utils.IfElse(left,
 			"data-[docked=peek]:docked:mr-[calc(var(--drawer-collapsed-width)_-_var(--drawer-width))]",

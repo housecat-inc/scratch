@@ -7,6 +7,10 @@ declare global {
 import type { HtmxCtx, HtmxDetail } from "./content";
 import { messageOf } from "./request_outcome";
 
+// FAILURE_TOAST_HEADER marks a failure whose answer says what failed in a
+// toast of its own (failureToastHeader, app/srv/htmx_outcomes.go).
+const FAILURE_TOAST_HEADER = "X-Housecat-Failure-Toast";
+
 const updatePoll = (ctx: HtmxCtx | null | undefined) => {
   const source = ctx?.sourceElement;
   return (
@@ -123,12 +127,15 @@ const connectionNotice = () => document.querySelector<HTMLElement>("#update-feed
   // one of its FormButton buttons, both marked data-form-feedback, whose 422 is
   // drawn into the form and whose other errors formfeedback.ts writes, and
   // a card post's (ContentNavigationScript). Another htmx element inside
-  // such a form, such as a Preview, is reported here as any other is.
+  // such a form, such as a Preview, is reported here as any other is. A
+  // failure whose answer brings its own toast (failureToast in
+  // app/srv/htmx_outcomes.go) has said what failed already.
   document.addEventListener("htmx:response:error", (e) => {
     const ctx = e.detail?.ctx;
     if (ctx?.cardPost === true || ctx?.sourceElement?.matches("[data-form-feedback]") === true) {
       return;
     }
+    if (ctx?.response?.headers?.has(FAILURE_TOAST_HEADER) === true) return;
     if (gatewayPage(ctx) && chatNotice(ctx)) return;
     showAlert(responseMessage(ctx));
   });

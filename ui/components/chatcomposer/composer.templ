@@ -18,6 +18,7 @@ import (
 	"github.com/housecat-inc/scratch/ui/components/tooltip"
 	"github.com/housecat-inc/scratch/ui/icons"
 	"github.com/housecat-inc/scratch/ui/utils"
+	"github.com/housecat-inc/scratch/ui/clientaction"
 )
 
 // SendGlyph is the size of the submit button's glyph, matching the other
@@ -119,6 +120,9 @@ func PromptAttributes() templ.Attributes {
 type ModelOption struct {
 	Description string
 	Label       string
+	// Provider is the lab that makes the model, shown as its logo:
+	// ProviderOpenAI, or "" for none.
+	Provider    string
 	Value       string
 }
 
@@ -187,7 +191,7 @@ type Props struct {
 // a composer at the foot of the screen stands its pill on the same floor as
 // the edge toggle and the mail command palette.
 templ Composer(props Props) {
-	<div
+	<div { utils.HxNonce(ctx)... }
 		id={ cmp.Or(props.ID, "chat") + "-composer-" + props.SelectedID }
 		class={ utils.TwMerge("@container mx-auto w-full max-w-4xl shrink-0 group/composer", props.Class) }
 		data-chat-composer
@@ -212,9 +216,16 @@ templ Composer(props Props) {
 				@props.Above
 			}
 			@SendError("")
+			// The context line is a tab on the pill's top edge, from its left
+			// edge, so the pill's corner there is square under it.
+			if props.Context != nil {
+				@props.Context
+			}
 			@promptinput.PromptInput(promptinput.In{
 				Above:    aboveField(props),
 				AutoGrow: true,
+				Class:    utils.If(props.Context != nil, "squircle-tl-none"),
+				Footer:   true,
 				Attributes: templ.Attributes{
 					"action":                     props.SubmitURL,
 					"data-chat-form":             "",
@@ -231,7 +242,6 @@ templ Composer(props Props) {
 					"hx-target":                  "closest [data-chat]",
 					"method":                     "post",
 				},
-				Below: modelPickerSlot(props),
 				InputAttributes: utils.MergeAttributes(props.FieldAttributes, templ.Attributes{
 					"hx-on:input": "data.message = this.value; data.empty = !this.value.trim()",
 					"maxlength":   "16000",
@@ -247,6 +257,9 @@ templ Composer(props Props) {
 				SubmitTooltip:           "Send",
 				SubmitTooltipAttributes: templ.Attributes{"hx-live:text": stateExpression},
 			}) {
+				if len(props.ModelOptions) > 0 {
+					@modelPicker(props)
+				}
 				if props.AttachURL != "" {
 					@attachButtons()
 				}
@@ -258,16 +271,13 @@ templ Composer(props Props) {
 
 func aboveField(props Props) templ.Component {
 	if props.AttachURL == "" {
-		return props.Context
+		return nil
 	}
-	return attachmentStrip(props.Context)
+	return attachmentStrip()
 }
 
-templ attachmentStrip(context templ.Component) {
+templ attachmentStrip() {
 	<div class="flex flex-wrap gap-1.5 px-3 pt-2 empty:hidden" data-chat-attachments></div>
-	if context != nil {
-		@context
-	}
 }
 
 templ attachButtons() {
@@ -303,22 +313,12 @@ templ SendError(message string) {
 	<p class="mb-2 type-caption-100 text-destructive empty:hidden" data-chat-send-error role="alert">{ message }</p>
 }
 
-// modelPickerSlot returns a literal nil when there are no options, because a
-// templ component func is never nil: PromptInput would otherwise take any
-// composer, including every existing thread's, as having something below
-// its field and give it the two-column pill.
-func modelPickerSlot(props Props) templ.Component {
-	if len(props.ModelOptions) == 0 {
-		return nil
-	}
-	return modelPicker(props)
-}
-
-// modelPicker sits under the text field at every width, with Send in its own
-// column. Its trigger is as wide as the longest model label whichever is
-// chosen, so choosing a model never reflows the row it stands in. It pops up
-// above the trigger, since the composer stands at the foot of the screen,
-// and aligns to its start, since the trigger stands at the pill's left.
+// modelPicker stands beside Send, centred on it, and is as wide as the
+// longest model label whichever is chosen, so choosing a model never moves
+// Send. It pops up above the trigger, since the composer stands at the foot
+// of the screen, and aligns to its end, since the trigger stands at the
+// pill's right. The trigger shows the model's maker as a logo and its name;
+// the open list adds what each model is for beneath it.
 templ modelPicker(props Props) {
 	@selectbox.Root(selectbox.RootProps{
 		ID:    cmp.Or(props.ID, "chat") + "-composer-" + props.SelectedID + "-model",
@@ -327,18 +327,47 @@ templ modelPicker(props Props) {
 		Name:  "model",
 		Value: props.Model,
 	}) {
-		@selectbox.Trigger(selectbox.TriggerProps{Class: utils.TwMerge(selectbox.TriggerTextStart, triggerFit), Look: selectbox.LookPill, Size: selectbox.SizeXs}) {
+		@selectbox.Trigger(selectbox.TriggerProps{Class: utils.TwMerge(selectbox.TriggerTextStart, triggerFit, inputpill.ControlHeight, "gap-1.5"), Look: selectbox.LookPill, Size: selectbox.SizeSm}) {
+			@providerLogo(sharedProvider(props.ModelOptions))
 			@selectbox.Value(selectbox.ValueProps{Class: "min-w-0 [&>span]:truncate"})
 		}
-		@selectbox.Positioner(selectbox.PositionerProps{Align: selectbox.AlignStart, Side: selectbox.SideTop}) {
+		@selectbox.Positioner(selectbox.PositionerProps{Align: selectbox.AlignEnd, Side: selectbox.SideTop}) {
 			@selectbox.Popup(selectbox.PopupProps{}) {
 				for _, option := range props.ModelOptions {
 					@selectbox.Item(selectbox.ItemProps{Description: option.Description, Value: option.Value}) {
-						{ itemLabel(option) }
+						<span class="inline-flex items-center gap-1.5">
+							@providerLogo(option.Provider)
+							{ itemLabel(option) }
+						</span>
 					}
 				}
 			}
 		}
+	}
+}
+
+// ProviderOpenAI is the Provider of a model OpenAI makes.
+const ProviderOpenAI = "openai"
+
+// sharedProvider is the maker of every option, which the closed picker shows
+// whichever is chosen; "" when they differ.
+func sharedProvider(options []ModelOption) string {
+	if len(options) == 0 {
+		return ""
+	}
+	for _, option := range options[1:] {
+		if option.Provider != options[0].Provider {
+			return ""
+		}
+	}
+	return options[0].Provider
+}
+
+// providerLogo is a model maker's logo, in the text's colour; nothing for a
+// maker it has none for. OpenAI's mark is Simple Icons' (CC0).
+templ providerLogo(provider string) {
+	if provider == ProviderOpenAI {
+		<svg role="img" aria-label="OpenAI" viewBox="0 0 24 24" fill="currentColor" class="size-3 shrink-0"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"></path></svg>
 	}
 }
 
@@ -400,7 +429,7 @@ func modelEntries(options []ModelOption) []selectbox.Entry {
 // that says the chat is busy until Stop or a reply takes the slot.
 templ submitContent() {
 	<span class="inline-flex items-center gap-1.5">
-		<span aria-hidden="true" class="inline-flex group-data-[sending=true]/composer:opacity-60 group-data-[working=true]/composer:hidden group-data-[sending=true]/composer:motion-safe:animate-pulse" data-prompt-submit-glyph="send">
+		<span aria-hidden="true" class="group-data-[sending=true]/composer:opacity-60 group-data-[working=true]/composer:hidden group-data-[sending=true]/composer:motion-safe:animate-pulse" data-prompt-submit-glyph="send">
 			@icons.Render(icons.Send, icons.Props{Size: SendGlyph})
 		</span>
 		<span aria-hidden="true" class="hidden group-data-[sending=true]/composer:opacity-60 group-data-[working=true]/composer:inline-flex group-data-[working=true]/composer:group-data-[empty=true]/composer:hidden group-data-[sending=true]/composer:motion-safe:animate-pulse" data-prompt-submit-glyph="queue">
@@ -409,7 +438,7 @@ templ submitContent() {
 		<span aria-hidden="true" class="hidden group-data-[working=true]/composer:group-data-[empty=true]/composer:inline-flex motion-safe:animate-spin" data-prompt-submit-glyph="waiting">
 			@icons.Render(icons.Waiting, icons.Props{Size: SendGlyph})
 		</span>
-		<span class="sr-only @md:not-sr-only" data-prompt-submit-label hx-live:text={ stateExpression }>Send</span>
+		<span { utils.HxNonce(ctx)... } class="sr-only @md:not-sr-only" data-prompt-submit-label hx-live:text={ stateExpression }>Send</span>
 	</span>
 }
 
@@ -433,11 +462,12 @@ templ submitContent() {
 // that is what hides it again.
 templ stopButton(url string) {
 	@tooltip.Tooltip(tooltip.Props{Text: "Stop"}) {
-		<button
+		<button { utils.HxNonce(ctx)... }
 			type="button"
 			aria-label="Stop"
 			class={ utils.TwMerge(inputpill.ControlHeight, "squircle-pill hidden shrink-0 items-center justify-center gap-1.5 border border-destructive bg-destructive px-3 type-body-200-medium text-primary-foreground shadow-xs group-data-[stop-ready=true]/composer:group-data-[empty=true]/composer:inline-flex hover:bg-destructive-hover focus-visible:border-background focus-visible:ring-2 focus-visible:ring-destructive/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50") }
 			data-chat-composer-stop
+			{ clientaction.Attributes(clientaction.ChatStop)... }
 			hx-post={ url }
 			hx-live:hx-post="data.stopUrl"
 			hx-swap="none"

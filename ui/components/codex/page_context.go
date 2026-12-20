@@ -2,17 +2,65 @@ package codex
 
 import (
 	"context"
+	"io"
 	"net/url"
 	"strings"
 
 	"github.com/a-h/templ"
 )
 
+// pageContextSlot is the composer's context line. A chat on no page of the
+// app, the full-page one, has it too: it says there is no page.
 func pageContextSlot(in ChatIn) templ.Component {
-	if in.LinkTarget == "" {
-		return nil
-	}
 	return pageContext(in)
+}
+
+// pageContextKind is the kind of page at href, a page pageContextURL
+// answered: what page_context_core.ts calls it, which picks the line's icon.
+func pageContextKind(href string) string {
+	u, err := url.Parse(href)
+	switch {
+	case href == "" || err != nil:
+		return "none"
+	case u.Path != "/mail" && u.Path != "/mail/":
+		return "thread"
+	case u.Query().Get("q") != "":
+		return "search"
+	}
+	return "mailbox"
+}
+
+func pageContextTitle(href string, paused bool) string {
+	if paused {
+		return "Page sharing is off: the agent isn't told which page you're on"
+	}
+	if href == "" {
+		return "The agent can't see the page you're on"
+	}
+	return "The agent knows you're on this page"
+}
+
+// PageContextHint names the page at href, a page a swap brings in beside the
+// chat, for the composer's context line: the line shows that name as the page
+// appears instead of the route's until it asks the server. ctx must carry the
+// app's link resolver (WithLinkResolver), as the chat's own does.
+func PageContextHint(href string, origins []string) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		page := pageContextURL(ChatIn{PageURL: href, LinkPath: "/mail", LinkOrigins: origins})
+		if page == "" {
+			return nil
+		}
+		return pageContextHint(page, LinkPreview(ctx, page, origins)).Render(ctx, w)
+	})
+}
+
+// pageContextLabel is what the line calls the page at href: "No page"
+// without one.
+func pageContextLabel(ctx context.Context, href string, origins []string) LinkLabel {
+	if href == "" {
+		return LinkLabel{Label: "No page"}
+	}
+	return LinkPreview(ctx, href, origins)
 }
 
 func pageContextURL(in ChatIn) string {
