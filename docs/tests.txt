@@ -792,6 +792,16 @@ pkg/todo/web_browser_test.go
       deletes an archived task after confirmation
       lists all tasks with archived actions
 
+pkg/ui/scratch_landing_test.go
+  ScratchLanding
+    draws the hero on the mint drift
+    links to the repository
+    loads the landing script
+    never loads the app's script bundle
+    offers the install command to copy
+    opts the document out of the app shell's pinned body
+    shows three steps each with an animated visual
+
 pkg/workflow/single_db_test.go
   SingleDB
     when app and workflows share one sqlite file

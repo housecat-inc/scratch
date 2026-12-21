@@ -9,6 +9,7 @@
 @import "./shell.css";
 @import "./chat.css";
 @import "./templui.css";
+@import "../../landing/landing.css";
 
 @plugin "@tailwindcss/typography";
 @plugin "../../squircle/tailwind-pill.mjs";

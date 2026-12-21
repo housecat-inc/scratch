@@ -1,0 +1,33 @@
+package landing
+
+import "github.com/housecat-inc/scratch/ui/app"
+
+type PageProps struct {
+	Description string
+	Title       string
+}
+
+// Page is a landing page's document: ui.css and landing.js, without the app's
+// scripts, and a body that scrolls.
+templ Page(p PageProps) {
+	<!DOCTYPE html>
+	<html lang="en" class="landing scroll-smooth">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ p.Title }</title>
+			if p.Description != "" {
+				<meta name="description" content={ p.Description }/>
+			}
+			<meta name="theme-color" content={ app.ThemeColor }/>
+			<link rel="icon" type="image/png" href={ app.AssetsPath + "img/favicon.png" }/>
+			<link rel="preload" href={ app.AssetsPath + "fonts/concourse_8_regular.woff2" } as="font" type="font/woff2" crossorigin/>
+			<link rel="preload" href={ app.AssetsPath + "fonts/concourse_6_regular.woff2" } as="font" type="font/woff2" crossorigin/>
+			<link rel="stylesheet" href={ Asset("ui.css") }/>
+			<script src={ Asset("landing.js") } defer></script>
+		</head>
+		<body class="bg-background text-foreground antialiased">
+			{ children... }
+		</body>
+	</html>
+}

@@ -103,6 +103,12 @@ func newRootCmd() *cobra.Command {
 			srv.Mux.Handle("/codex", codex.Handler())
 			srv.Mux.Handle("/codex/", codex.Handler())
 			srv.Mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(dist.FS)))
+			srv.Mux.HandleFunc("GET /scratch", func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				if err := ui.ScratchLanding().Render(r.Context(), w); err != nil {
+					slog.Error("render scratch landing", "err", err)
+				}
+			})
 			srv.Mux.Handle("/static/", http.StripPrefix("/static/", ui.StaticHandler()))
 			webSrv := todo.NewWebServerWithChat(svc, chatSvc, logger)
 			webSrv.SetContacts(store)

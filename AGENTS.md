@@ -57,6 +57,13 @@ Run `go run ./cmd/checks ./pkg/<dir>` to check one package.
 
 `ui/` is a snapshot of housecat's shared `ui/` module; edit it in place. Its tests follow housecat's conventions, so `mage check` and `docs/tests.txt` cover the rest of the repo. `go run ./cmd/assets` rebuilds `ui/dist`.
 
+## Landing pages
+
+`ui/landing` is a kit for marketing pages, taken from housecat.com/mail: `Page`, `Nav`, `Hero` on a drifting backdrop (`Drift`, palettes `Mint`, `Sea`, `Violet`), `Demo` and `BrowserWindow` for a product shot, `CatCursor`, pinned scroll `Steps`, `Visual` for an animated step visual, `Section`, `Features`, `CTA`, `Command` and `Footer`. Its styles are `ui/landing/landing.css` (imported into `ui.css`) and its script `ui/landing/browser/landing.ts` (built into `ui/dist/landing.js`).
+
+- A `Visual`'s children are its end frame; parts animate with the motion presets (`landing.FadeUp`, `Pop`, `Type`, ...) and a stagger from `landing.Delay(ms)`, so a new visual needs markup only, no script
+- Pages built from the kit live in `pkg/ui`, like `ScratchLanding` at `/scratch`
+
 ## Build & codegen
 
 Build and dev tasks run through [mage](https://magefile.org); Go tools are invoked with `go tool`:

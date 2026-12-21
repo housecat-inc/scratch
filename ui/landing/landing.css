@@ -1,0 +1,196 @@
+/* Styles for ui/landing, the marketing page kit: its type scale, the hero's
+   drifting backdrop, and the steps' underline. Everything else
+   in the kit is Tailwind utilities in the templates. Dark mode is off. */
+
+@font-face {
+  font-display: swap;
+  font-family: "Concourse 8";
+  src: url("/assets/fonts/concourse_8_regular.woff2") format("woff2");
+}
+
+:root {
+  --landing-gutter: clamp(1rem, 4vw, 3.5rem);
+  --landing-nav-h: 4rem;
+  --landing-section-pad: clamp(3rem, 7vh, 5.5rem);
+}
+
+/* The app shell pins the document to the screen below its docked breakpoint
+   (ui/app/css/shell.css); a landing page (landing.Page) is a document that
+   scrolls. */
+html.landing,
+html.landing body {
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+
+html.landing body {
+  height: auto;
+  position: static;
+  translate: none;
+  z-index: auto;
+}
+
+@utility landing-wide {
+  margin-inline: auto;
+  max-width: 84rem;
+  padding-inline: var(--landing-gutter);
+  width: 100%;
+}
+
+/* The type scale: Concourse for headlines, the app's sans for copy. */
+@utility landing-hero-title {
+  font-family: "Concourse 8", var(--font-display-heavy, "Concourse 6"), ui-sans-serif, sans-serif;
+  font-size: clamp(2.75rem, 7.2vw, 5.75rem);
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+@utility landing-hero-lead {
+  font-family: "Concourse 6", ui-sans-serif, sans-serif;
+  font-size: clamp(1.5rem, 3.1vw, 2.6rem);
+  line-height: 1.12;
+  max-width: 34rem;
+  text-wrap: balance;
+}
+
+@utility landing-hero-detail {
+  color: color-mix(in srgb, currentColor 84%, transparent);
+  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  letter-spacing: 0.01em;
+  line-height: 1.55;
+  max-width: 36rem;
+  text-wrap: pretty;
+}
+
+@utility landing-section-title {
+  font-family: "Concourse 8", "Concourse 6", ui-sans-serif, sans-serif;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+@utility landing-step-title {
+  font-family: "Concourse 6", ui-sans-serif, sans-serif;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.05;
+}
+
+@utility landing-copy {
+  color: color-mix(in srgb, var(--foreground) 84%, transparent);
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
+  letter-spacing: 0.01em;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* The hero's backdrop (landing.Drift): a solid base, a warm and a cool layer
+   of glows on a background 3.5 times the layer's size that drift as their
+   position moves, and an accent glow that brightens once a cycle. A palette
+   class sets the colours. Nothing moves for reduced motion. */
+@layer components {
+  .landing-mint {
+    --drift-base: oklch(0.867 0.058 170.5);
+    --drift-warm-1: oklch(0.838 0.11 161);
+    --drift-warm-2: oklch(0.844 0.091 154.8);
+    --drift-warm-3: oklch(0.843 0.091 166.1);
+    --drift-cool-1: oklch(0.829 0.043 220.1);
+    --drift-cool-2: oklch(0.829 0.045 203.2);
+    --drift-cool-3: oklch(0.834 0.034 229.3);
+    --drift-accent: oklch(0.89 0.071 95.7);
+  }
+
+  .landing-sea {
+    --drift-base: oklch(0.89 0.03 186.9);
+    --drift-warm-1: oklch(0.892 0.068 172.1);
+    --drift-warm-2: oklch(0.887 0.05 204.7);
+    --drift-warm-3: oklch(0.926 0.069 95.7);
+    --drift-cool-1: oklch(0.877 0.043 220);
+    --drift-cool-2: oklch(0.888 0.046 186.4);
+    --drift-cool-3: oklch(0.847 0.038 276.6);
+    --drift-accent: oklch(0.926 0.069 95.7);
+  }
+
+  .landing-violet {
+    --drift-base: oklch(0.88 0.035 290);
+    --drift-warm-1: oklch(0.86 0.07 320);
+    --drift-warm-2: oklch(0.87 0.06 280);
+    --drift-warm-3: oklch(0.9 0.06 20);
+    --drift-cool-1: oklch(0.86 0.05 250);
+    --drift-cool-2: oklch(0.87 0.05 300);
+    --drift-cool-3: oklch(0.85 0.04 230);
+    --drift-accent: oklch(0.92 0.06 80);
+  }
+
+  .landing-drift-base {
+    background: var(--drift-base);
+  }
+
+  .landing-drift-warm {
+    animation: landing-drift-warm 18s ease-in-out infinite;
+    background:
+      radial-gradient(ellipse 80% 70% at 30% 40%, var(--drift-warm-1) 0%, transparent 65%),
+      radial-gradient(ellipse 60% 60% at 75% 65%, var(--drift-warm-2) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 15% 75%, var(--drift-warm-3) 0%, transparent 55%);
+    background-size: 350% 350%;
+  }
+
+  .landing-drift-cool {
+    animation: landing-drift-cool 15s ease-in-out infinite;
+    background:
+      radial-gradient(ellipse 70% 60% at 65% 35%, var(--drift-cool-1) 0%, transparent 65%),
+      radial-gradient(ellipse 60% 70% at 25% 55%, var(--drift-cool-2) 0%, transparent 60%),
+      radial-gradient(ellipse 55% 55% at 80% 75%, var(--drift-cool-3) 0%, transparent 55%);
+    background-size: 350% 350%;
+  }
+
+  .landing-drift-accent {
+    animation:
+      landing-drift-accent 14s ease-in-out infinite,
+      landing-fade-accent 16s ease-in-out infinite;
+    background: radial-gradient(ellipse 50% 45% at 50% 50%, var(--drift-accent) 0%, transparent 65%);
+    background-size: 300% 300%;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .landing-drift-warm,
+    .landing-drift-cool {
+      animation: none;
+    }
+
+    .landing-drift-accent {
+      animation: none;
+      opacity: 0;
+    }
+  }
+
+  /* A step title's underline, filled to --fill (0 to 1) as its step runs. */
+  .landing-fill {
+    background: linear-gradient(var(--landing-fill-color, color-mix(in oklch, var(--primary) 42%, transparent)), var(--landing-fill-color, color-mix(in oklch, var(--primary) 42%, transparent))) no-repeat 0 100% / calc(var(--fill, 1) * 100%) 0.16em;
+    box-decoration-break: clone;
+    padding-bottom: 0.08em;
+  }
+}
+
+@keyframes landing-drift-warm {
+  0%, 100% { background-position: 0% 20%; }
+  33% { background-position: 80% 60%; }
+  66% { background-position: 30% 80%; }
+}
+
+@keyframes landing-drift-cool {
+  0%, 100% { background-position: 100% 80%; }
+  33% { background-position: 20% 30%; }
+  66% { background-position: 70% 20%; }
+}
+
+@keyframes landing-drift-accent {
+  0%, 100% { background-position: 80% 30%; }
+  50% { background-position: 20% 70%; }
+}
+
+@keyframes landing-fade-accent {
+  0%, 40%, 60%, 100% { opacity: 0; }
+  50% { opacity: 0.6; }
+}

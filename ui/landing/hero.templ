@@ -1,0 +1,91 @@
+package landing
+
+type HeroProps struct {
+	// Actions are the calls to action under the copy, as buttons.
+	Actions templ.Component
+	// Art sits beside the copy from md, and above it on a phone.
+	Art     templ.Component
+	Detail  string
+	Lead    string
+	Palette Palette
+	Title   string
+}
+
+// Hero is a page's first section: a headline, its lead and detail, and the
+// calls to action beside art, on a drifting backdrop. Its children follow in
+// a second row on the same backdrop, such as a Demo.
+templ Hero(p HeroProps) {
+	<section class="relative isolate overflow-hidden text-[oklch(0.2_0.03_200)]" data-slot="landing-hero">
+		@Drift(p.Palette)
+		<div class="landing-wide grid items-center gap-8 py-[clamp(2.5rem,10svh,8rem)] text-center md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-10 md:text-left lg:gap-12">
+			<div class="min-w-0">
+				<h1 class="landing-hero-title">{ p.Title }</h1>
+				if p.Lead != "" {
+					<p class="landing-hero-lead mx-auto mt-[0.2em] md:mx-0">{ p.Lead }</p>
+				}
+				if p.Detail != "" {
+					<p class="landing-hero-detail mx-auto mt-5 md:mx-0">{ p.Detail }</p>
+				}
+				if p.Actions != nil {
+					<div class="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
+						@p.Actions
+					</div>
+				}
+			</div>
+			if p.Art != nil {
+				<div class="mx-auto w-full max-w-[20rem] max-md:-order-1 md:max-w-sm lg:max-w-md">
+					@p.Art
+				</div>
+			}
+		</div>
+		{ children... }
+	</section>
+}
+
+// Drift is a hero's backdrop in a palette: a base, a warm and a cool layer of
+// glows that drift, and an accent that brightens once a cycle (landing.css).
+templ Drift(p Palette) {
+	<div class={ "absolute inset-0 -z-10", string(p) } aria-hidden="true">
+		<div class="landing-drift-base absolute inset-0"></div>
+		<div class="landing-drift-warm absolute inset-0"></div>
+		<div class="landing-drift-cool absolute inset-0"></div>
+		<div class="landing-drift-accent absolute inset-0"></div>
+	</div>
+}
+
+// Demo is a product shot in a BrowserWindow at a hero's foot, at most as tall
+// as the screen below the navbar.
+templ Demo(id string) {
+	<div id={ id } class="landing-wide scroll-mt-(--landing-nav-h) pb-(--landing-section-pad)">
+		<div class="mx-auto max-w-[min(64rem,calc((100svh-var(--landing-nav-h)-4rem)*16/9))]">
+			@BrowserWindow() {
+				{ children... }
+			}
+		</div>
+	</div>
+}
+
+// BrowserWindow frames its children, a screenshot or a live demo, as a browser
+// window: three dots over the content, on a shadow.
+templ BrowserWindow() {
+	<div class="w-full overflow-hidden squircle-2xl border border-[hsl(205,20%,86%)] bg-[hsl(205,20%,97%)] shadow-[0_30px_80px_-30px_oklch(0.2_0.05_190_/_0.45)] [&_img]:block [&_img]:h-auto [&_img]:w-full">
+		<div class="flex gap-2 px-4 py-3" aria-hidden="true">
+			<span class="size-[0.7rem] rounded-full bg-[hsl(205,15%,80%)]"></span>
+			<span class="size-[0.7rem] rounded-full bg-[hsl(205,15%,80%)]"></span>
+			<span class="size-[0.7rem] rounded-full bg-[hsl(205,15%,80%)]"></span>
+		</div>
+		{ children... }
+	</div>
+}
+
+// CatCursor is a drawing of a cat chasing a cursor, in four layers: the cursor
+// slides toward the visitor's pointer and the cat's pupils follow it
+// (browser/landing.ts). It is decoration.
+templ CatCursor() {
+	<div class="relative aspect-[2802/2495] w-full select-none pointer-events-none" aria-hidden="true" data-slot="landing-cat">
+		<img class="absolute inset-0 block h-full w-full max-w-none" src={ Asset("img/landing/cat-cursor/cat.png") } alt="" draggable="false"/>
+		<img class="absolute left-[55.2106%] top-[61.1623%] block h-auto w-[1.8915%] max-w-none will-change-transform" src={ Asset("img/landing/cat-cursor/pupil-left.avif") } alt="" draggable="false" data-slot="landing-cat-pupil"/>
+		<img class="absolute left-[61.9557%] top-[62.8056%] block h-auto w-[1.4989%] max-w-none will-change-transform" src={ Asset("img/landing/cat-cursor/pupil-right.avif") } alt="" draggable="false" data-slot="landing-cat-pupil"/>
+		<img class="absolute left-[84.0471%] top-[57.996%] block h-auto w-[12.7766%] max-w-none will-change-transform" src={ Asset("img/landing/cat-cursor/cursor.avif") } alt="" draggable="false" data-slot="landing-cat-cursor"/>
+	</div>
+}

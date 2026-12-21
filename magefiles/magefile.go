@@ -396,8 +396,8 @@ func Uninstall() error {
 }
 
 // ownPackages is every package but ui/'s snapshot of housecat's shared UI,
-// which follows housecat's conventions rather than this repo's; ui/app is this
-// repo's own.
+// which follows housecat's conventions rather than this repo's; ui/app and
+// ui/landing are this repo's own.
 func ownPackages() ([]string, error) {
 	out, err := sh.Output("go", "list", "./...")
 	if err != nil {
@@ -410,7 +410,7 @@ func ownPackages() ([]string, error) {
 	pkgs := []string{}
 	for _, pkg := range strings.Fields(out) {
 		rel := strings.TrimPrefix(pkg, module)
-		if strings.HasPrefix(rel, "/ui/") && !strings.HasPrefix(rel, "/ui/app") {
+		if strings.HasPrefix(rel, "/ui/") && !strings.HasPrefix(rel, "/ui/app") && !strings.HasPrefix(rel, "/ui/landing") {
 			continue
 		}
 		pkgs = append(pkgs, pkg)

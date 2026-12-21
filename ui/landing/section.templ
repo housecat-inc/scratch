@@ -1,0 +1,107 @@
+package landing
+
+type SectionProps struct {
+	ID    string
+	Lead  string
+	Title string
+}
+
+// Section is a centred title and lead, with its children under them, on the
+// page's background.
+templ Section(p SectionProps) {
+	<section id={ p.ID } class="landing-wide scroll-mt-(--landing-nav-h) py-(--landing-section-pad)">
+		<div class="mx-auto max-w-3xl text-center">
+			<h2 class="landing-section-title m-0">{ p.Title }</h2>
+			if p.Lead != "" {
+				<p class="landing-copy mx-auto mt-5 max-w-2xl">{ p.Lead }</p>
+			}
+		</div>
+		<div class="mt-12">
+			{ children... }
+		</div>
+	</section>
+}
+
+// Feature is one card in a Features grid.
+type Feature struct {
+	Description string
+	Title       string
+}
+
+// Features lays feature cards in a grid: one column on a phone, two from sm,
+// three from lg.
+templ Features(items []Feature) {
+	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+		for _, f := range items {
+			<div class="squircle-xl border border-border bg-card p-6 shadow-[0_12px_30px_-24px_hsl(200,40%,10%,0.4)]">
+				<div class="mb-4 h-1 w-8 rounded-full bg-primary/60"></div>
+				<h3 class="type-title-300-heavy m-0">{ f.Title }</h3>
+				<p class="landing-copy mt-2 text-base">{ f.Description }</p>
+			</div>
+		}
+	</div>
+}
+
+type CTAProps struct {
+	ID    string
+	Lead  string
+	Title string
+}
+
+// CTA is a call to action on a teal card, its title and lead centred over its
+// children: buttons or a Command.
+templ CTA(p CTAProps) {
+	<section id={ p.ID } class="landing-wide scroll-mt-(--landing-nav-h) py-(--landing-section-pad)">
+		<div class="mx-auto max-w-5xl squircle-2xl bg-[oklch(0.42_0.08_185)] px-6 py-14 text-center text-white sm:px-12 md:py-20">
+			<h2 class="landing-section-title m-0">{ p.Title }</h2>
+			if p.Lead != "" {
+				<p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/85 text-pretty">{ p.Lead }</p>
+			}
+			<div class="mt-8 flex flex-col items-center gap-4">
+				{ children... }
+			</div>
+		</div>
+	</section>
+}
+
+// Command is a shell command to copy: the command in a dark, scrolling box and
+// a copy button (browser/landing.ts).
+templ Command(cmd string) {
+	<div class="flex w-full max-w-2xl items-center gap-2 squircle-lg bg-[oklch(0.2_0.02_200)] p-2 pl-4 text-left text-white" data-slot="landing-command">
+		<code class="min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-2 font-mono text-sm [scrollbar-width:none]"><span class="select-none text-white/50">$ </span><span data-slot="landing-command-text">{ cmd }</span></code>
+		<button type="button" class="shrink-0 rounded-md px-3 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white" data-slot="landing-command-copy">Copy</button>
+	</div>
+}
+
+type FooterProps struct {
+	Brand string
+	Links []Link
+	Note  string
+	// Picture is an image in ui/dist beside the brand, such as
+	// img/landing/cat-sleeping-on-keyboard.avif.
+	Picture string
+}
+
+// Footer closes the page: a picture, the brand, a note and links.
+templ Footer(p FooterProps) {
+	<footer class="border-t border-border bg-background py-12">
+		<div class="landing-wide flex flex-col items-center gap-8 md:flex-row md:items-end md:justify-between">
+			<div class="flex items-center gap-6">
+				if p.Picture != "" {
+					<img src={ Asset(p.Picture) } alt="" class="w-40 max-w-none" loading="lazy"/>
+				}
+				<div>
+					<div class="font-['Concourse_8'] text-2xl text-primary">{ p.Brand }</div>
+					if p.Note != "" {
+						<p class="type-body-200 mt-1 text-muted-foreground">{ p.Note }</p>
+					}
+				</div>
+			</div>
+			<nav class="flex flex-wrap justify-center gap-6" aria-label="Footer">
+				for _, l := range p.Links {
+					<a href={ templ.SafeURL(l.Href) } class="type-body-300 text-muted-foreground hover:text-foreground">{ l.Label }</a>
+				}
+			</nav>
+		</div>
+	</footer>
+}

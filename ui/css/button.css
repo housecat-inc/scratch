@@ -115,6 +115,33 @@
    36. TestButtonMultilineHeight in app/srv checks it. The multiline radius is
    what the one-line box would have had: a full radius on a box that has grown
    taller would pull the ends out into a stadium. */
+/* lg and xl are for landing pages' heroes and calls to action (ui/landing). */
+@utility button-size-lg {
+  --button-gap: --spacing(2);
+  --button-h: --spacing(11);
+  --button-px: --spacing(6);
+  --button-px-icon: --spacing(4.5);
+  --button-py: --spacing(2);
+  --button-py-multiline: --spacing(2);
+  --button-radius: calc(infinity * 1px);
+  --button-radius-multiline: --spacing(5);
+  --button-squircle-amt: 1;
+  --type-body-200-size: var(--text-base);
+}
+
+@utility button-size-xl {
+  --button-gap: --spacing(2.5);
+  --button-h: --spacing(12);
+  --button-px: --spacing(8);
+  --button-px-icon: --spacing(6);
+  --button-py: --spacing(2.5);
+  --button-py-multiline: --spacing(2.5);
+  --button-radius: calc(infinity * 1px);
+  --button-radius-multiline: --spacing(6);
+  --button-squircle-amt: 1;
+  --type-body-200-size: var(--text-lg);
+}
+
 @utility button-size-default {
   --button-gap: --spacing(2);
   --button-h: --spacing(9);

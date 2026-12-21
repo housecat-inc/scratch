@@ -22,7 +22,10 @@ func run() error {
 	if err := npm("install", "--no-audit", "--no-fund"); err != nil {
 		return err
 	}
-	if err := bundle(); err != nil {
+	if err := bundle("ui/app/browser/index.ts", "ui/dist/ui.js"); err != nil {
+		return err
+	}
+	if err := bundle("ui/landing/browser/landing.ts", "ui/dist/landing.js"); err != nil {
 		return err
 	}
 	if err := templuiSources(); err != nil {
@@ -34,16 +37,16 @@ func run() error {
 	return npm("exec", "--", "@tailwindcss/cli", "-i", "app/css/input.css", "-o", "dist/ui.css", "--minify")
 }
 
-func bundle() error {
+func bundle(entry, out string) error {
 	r := api.Build(api.BuildOptions{
 		Bundle:            true,
-		EntryPoints:       []string{"ui/app/browser/index.ts"},
+		EntryPoints:       []string{entry},
 		Format:            api.FormatIIFE,
 		LogLevel:          api.LogLevelWarning,
 		MinifyIdentifiers: true,
 		MinifySyntax:      true,
 		MinifyWhitespace:  true,
-		Outfile:           "ui/dist/ui.js",
+		Outfile:           out,
 		Target:            api.ES2022,
 		Write:             true,
 	})
@@ -58,7 +61,7 @@ func bundle() error {
 		}
 		msgs = append(msgs, loc+e.Text)
 	}
-	return errors.Newf("bundle ui.js:\n%s", strings.Join(msgs, "\n"))
+	return errors.Newf("bundle %s:\n%s", out, strings.Join(msgs, "\n"))
 }
 
 func templuiSources() error {
