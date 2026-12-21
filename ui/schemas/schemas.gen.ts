@@ -13,6 +13,9 @@ export const ChatLast = Schema.Struct({
 });
 export type ChatLast = typeof ChatLast.Type;
 
+export const ClientAction = Schema.Literals(["caret-end", "chat-delete-cancel", "chat-delete-open", "chat-delete-submit", "chat-stop", "close-dialog", "copy", "hide-support-debug", "history-back", "open-collapsible", "preserve-selection", "prevent-native-submit", "reload", "reload-on-label-change", "submit-on-enter", "workflow-answer"]);
+export type ClientAction = typeof ClientAction.Type;
+
 export const ErrorMessage = Schema.Struct({
   "message": Schema.String,
 });
@@ -27,9 +30,7 @@ export const FailureTags = Schema.Union([Schema.Null, Schema.Array(Schema.String
 export type FailureTags = typeof FailureTags.Type;
 
 export const HandLabelSaveOut = Schema.Struct({
-  "applied_to_sender": Schema.optionalKey(Schema.Int),
   "id": Schema.Int,
-  "sender_apply_error": Schema.optionalKey(Schema.String),
   "state": Schema.String,
 });
 export type HandLabelSaveOut = typeof HandLabelSaveOut.Type;
@@ -77,5 +78,11 @@ export type SettingsCardPaths = typeof SettingsCardPaths.Type;
 export const ShellCookies = Schema.Struct({
   "chat_last": Schema.String,
   "nav_sections": Schema.String,
+  "sidebar": Schema.String,
 });
 export type ShellCookies = typeof ShellCookies.Type;
+
+export const SidebarPreference = Schema.Struct({
+  "collapsed": Schema.Boolean,
+});
+export type SidebarPreference = typeof SidebarPreference.Type;

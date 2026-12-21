@@ -34,11 +34,20 @@ export function setButtonState(button: Element, name: string): boolean {
   return true;
 }
 
+export type ButtonBridge = { setState: typeof setButtonState };
+
 declare global {
-  // HousecatButton is how inline templ scripts reach setState, since they
-  // cannot import from this bundle.
+  // HousecatButton is how two kinds of script reach setState. The composer
+  // and mail thread islands (app/ui/islands), and the page scripts they
+  // import, are brought by a swap into a page cached across builds: after a
+  // deploy the new build's island runs on a page that already ran the old
+  // kit, and an import would run a second copy of this module and the
+  // tooltip's there, installing their listeners twice. The inline script of
+  // the storybook's button-icon story (ui/storybook/registry/
+  // button_icon.templ) cannot import. A module that loads once with the page
+  // imports setButtonState.
   interface Window {
-    HousecatButton: { setState: typeof setButtonState };
+    HousecatButton: ButtonBridge;
   }
 }
 

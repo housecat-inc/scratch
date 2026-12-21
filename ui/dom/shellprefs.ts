@@ -18,8 +18,9 @@
 // script (a story, a component test) has no shell to remember, so reads
 // find nothing and writes are dropped.
 //
-// Scripts that aren't Effect call navSections, saveNavSections and
-// saveChatLast, which run the page's one ShellPrefs.
+// Scripts that aren't Effect call navSections, saveNavSections,
+// saveChatLast, sidebarCollapsed and saveSidebarCollapsed, which run the
+// page's one ShellPrefs.
 
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -89,7 +90,30 @@ const makeShellPrefs = Effect.fnUntraced(function*(page: ShellPage) {
     Effect.provideContext(services),
   );
 
-  return ShellPrefs.of({ navSections, saveChatLast, saveNavSections });
+  const sidebarCollapsed: Effect.Effect<boolean> = names === null
+    ? Effect.succeed(false)
+    : readCookie(Wire.SidebarPreference, names.sidebar).pipe(
+      Effect.map((pref) => pref.collapsed),
+      Effect.catchTags({
+        CookieAbsent: () => Effect.succeed(false),
+        SchemaError: (error) =>
+          reportMismatch(Wire.SidebarPreference, "ShellPrefs.sidebarCollapsed")(error).pipe(Effect.as(false)),
+      }),
+      Effect.provideContext(services),
+    );
+
+  const saveSidebarCollapsed = Effect.fn("ShellPrefs.saveSidebarCollapsed")(
+    function*(collapsed: boolean) {
+      if (names !== null) yield* writeCookie(Wire.SidebarPreference, names.sidebar, { collapsed }, maxAge);
+    },
+    Effect.catchTags({
+      CookiesError: reportCookie("ShellPrefs.saveSidebarCollapsed"),
+      SchemaError: reportMismatch(Wire.SidebarPreference, "ShellPrefs.saveSidebarCollapsed"),
+    }),
+    Effect.provideContext(services),
+  );
+
+  return ShellPrefs.of({ navSections, saveChatLast, saveNavSections, saveSidebarCollapsed, sidebarCollapsed });
 });
 
 // documentPage is the page this document is: the names from its
@@ -123,6 +147,12 @@ export class ShellPrefs extends Context.Service<ShellPrefs, {
   readonly saveNavSections: (sections: Record<string, boolean>) => Effect.Effect<void>;
   // saveChatLast saves the chat the chat panel last showed.
   readonly saveChatLast: (id: string) => Effect.Effect<void>;
+  // sidebarCollapsed is whether the user collapsed the docked sidebar, as
+  // saved; nothing saved is expanded.
+  readonly sidebarCollapsed: Effect.Effect<boolean>;
+  // saveSidebarCollapsed saves whether the user collapsed the docked
+  // sidebar.
+  readonly saveSidebarCollapsed: (collapsed: boolean) => Effect.Effect<void>;
 }>()("@housecat/ui/dom/ShellPrefs") {
   // layer is the document's ShellPrefs, with the names its shell-cookies
   // script gives, read once as the layer is built.
@@ -139,8 +169,14 @@ const live = ManagedRuntime.make(
   { memoMap: runtime.memoMap },
 );
 
+// runShellPrefs runs effect on the document's ShellPrefs, for a module that
+// is Effect itself.
+export function runShellPrefs<A>(effect: Effect.Effect<A, never, ShellPrefs>): A {
+  return live.runSync(reportingDefects(effect));
+}
+
 function run<A>(f: (prefs: ShellPrefs["Service"]) => Effect.Effect<A>): A {
-  return live.runSync(reportingDefects(ShellPrefs.use(f)));
+  return runShellPrefs(ShellPrefs.use(f));
 }
 
 // navSections is ShellPrefs' navSections for a script that isn't Effect.
@@ -157,4 +193,16 @@ export function saveNavSections(sections: Record<string, boolean>): void {
 // saveChatLast is ShellPrefs' saveChatLast for a script that isn't Effect.
 export function saveChatLast(id: string): void {
   run((prefs) => prefs.saveChatLast(id));
+}
+
+// sidebarCollapsed is ShellPrefs' sidebarCollapsed for a script that isn't
+// Effect.
+export function sidebarCollapsed(): boolean {
+  return run((prefs) => prefs.sidebarCollapsed);
+}
+
+// saveSidebarCollapsed is ShellPrefs' saveSidebarCollapsed for a script that
+// isn't Effect.
+export function saveSidebarCollapsed(collapsed: boolean): void {
+  run((prefs) => prefs.saveSidebarCollapsed(collapsed));
 }

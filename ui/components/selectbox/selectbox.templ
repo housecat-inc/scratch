@@ -329,7 +329,7 @@ type PopupProps struct {
 
 // Popup is the listbox, painted like the app's other menus. It is never
 // narrower than the trigger: --anchor-width is the trigger's width, which
-// selectbox.ts writes on the positioner before placing it.
+// ui/floating writes on the positioner before placing it.
 templ Popup(props PopupProps) {
 	{{ r := rootFrom(ctx) }}
 	<div

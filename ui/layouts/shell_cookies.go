@@ -14,6 +14,7 @@ import (
 var ShellCookies = wire.ShellCookies{
 	ChatLast:    "hc_shell_chat_last",
 	NavSections: "hc_shell_nav_sections",
+	Sidebar:     "hc_shell_sidebar",
 }
 
 // ShellCookiesID is the id of the script ShellCookiesScript draws.

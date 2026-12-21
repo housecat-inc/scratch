@@ -1,9 +1,8 @@
 // What the kit's listbox popups share in script: the option under the cursor,
 // named on the element that keeps focus with aria-activedescendant, moving
-// through the options a cursor can land on, and placing the popup against its
-// trigger. selectbox.ts and combobox.ts each bring their own parts and keys.
-
-import { track, untrack } from "../../floating/floating";
+// through the options a cursor can land on. selectbox.ts and combobox.ts each
+// bring their own parts and keys, and the anchored popup module
+// (ui/dom/popup.ts) places the popup for both.
 
 // options are the items a cursor can land on: shown and enabled. A filter
 // hides an option with the hidden attribute; a disabled one carries
@@ -76,16 +75,4 @@ export function first(items: HTMLElement[]): HTMLElement | undefined {
 export function last(items: HTMLElement[]): HTMLElement | undefined {
   const list = options(items);
   return list.at(-1);
-}
-
-// anchor places an opened popup against its trigger and keeps it there; the
-// popup is never narrower than the trigger, through --anchor-width.
-export function anchor(trigger: HTMLElement, positioner: HTMLElement): void {
-  positioner.style.setProperty("--anchor-width", trigger.offsetWidth + "px");
-  // track never rejects: a placement that fails is reported where it ran.
-  void track(trigger, positioner);
-}
-
-export function release(positioner: HTMLElement): void {
-  untrack(positioner);
 }

@@ -31,6 +31,10 @@ export function select(root: Element, index: number): void {
 
 declare global {
   interface Window {
+    // HousecatSegmented is for the chat rail's page script
+    // (app/ui/browser/chat_rail.ts), which the mail thread island imports,
+    // so a swap brings it into a page cached across builds: an import would
+    // run a second copy of this module there, binding its keys twice.
     HousecatSegmented: { select: typeof select };
   }
 }

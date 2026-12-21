@@ -7,6 +7,8 @@ import * as Opt from "effect/Option";
 import * as Random from "effect/Random";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
+import { EDITOR } from "../../components/chatcomposer/link";
+import { pageSharingPaused } from "../../components/codex/page_context";
 import { attachmentIDs, clearAttachments } from "../../components/chatcomposer/attachments";
 import { cloneElement } from "../clone";
 import { decode } from "../decode";
@@ -26,6 +28,7 @@ const EntrySchema = Schema.Struct({
   thread: Schema.optionalKey(Schema.String),
   error: Schema.optionalKey(Schema.String),
   refused: Schema.optionalKey(Schema.Boolean),
+  paused: Schema.optionalKey(Schema.Boolean),
 });
 const SavedSchema = Schema.Struct({
   draft: Schema.optionalKey(Schema.String),
@@ -42,6 +45,7 @@ type Entry = {
   thread?: string | undefined;
   error?: string | undefined;
   refused?: boolean | undefined;
+  paused?: boolean | undefined;
 };
 type Saved = { draft: string; pending: Entry[] };
 type Item = {
@@ -58,6 +62,8 @@ type Item = {
   sending?: boolean;
   enqueue?: boolean;
   resent?: boolean;
+  // paused is whether page sharing was off when the user sent it.
+  paused?: boolean | undefined;
 };
 type State = {
   pending: Item[];
@@ -158,6 +164,7 @@ export function outgoing(_hook: HTMLElement, _swapped: boolean): void {
         text: item.prompt,
         body: item.body,
         links: item.links,
+        paused: item.paused,
         thread: item.thread,
       });
       store(key, saved);
@@ -226,6 +233,7 @@ export function outgoing(_hook: HTMLElement, _swapped: boolean): void {
           prompt: entry.text,
           body: entry.body,
           links: entry.links,
+          paused: entry.paused,
           scope: scopeOf(chat),
           thread: entry.thread,
         });
@@ -491,11 +499,6 @@ export function outgoing(_hook: HTMLElement, _swapped: boolean): void {
         });
         store(from, { draft: "", pending: [] });
       }
-      if (!chat.dataset.selectedThread) {
-        chat.dispatchEvent(
-          new CustomEvent("codex:context-adopt", { bubbles: true, detail: { threadID } }),
-        );
-      }
       chat.dataset.selectedThread = threadID ?? "";
       const field = chat.querySelector<HTMLInputElement>("[data-chat-form] [data-prompt-field]");
       if (field) mounted.set(field, to);
@@ -571,8 +574,6 @@ export function outgoing(_hook: HTMLElement, _swapped: boolean): void {
       if (!current(chat, state)) return;
       if (!state.threadID && !item.thread) state.first = item.id;
       const target = item.bubble.querySelector<HTMLElement>("[data-outgoing-state]");
-      required(target).setAttribute("hx-status:4xx", '{"swap":"innerHTML"}');
-      required(target).setAttribute("hx-status:5xx", '{"swap":"innerHTML"}');
       item.sending = true;
       item.waiting = false;
       // A send nothing answered -- the gateway's page while the app restarts,
@@ -602,6 +603,7 @@ export function outgoing(_hook: HTMLElement, _swapped: boolean): void {
                 }),
               ),
               model: item.model,
+              page_sharing: item.paused === true ? "paused" : "shared",
               optimistic: "true",
               enqueue: enqueue === true ? "true" : "false",
               client_id: item.id,
@@ -641,10 +643,7 @@ export function outgoing(_hook: HTMLElement, _swapped: boolean): void {
       item.sending = false;
       const result = required(target).querySelector<HTMLElement>("[data-outgoing-result]");
       chat.dispatchEvent(
-        new CustomEvent("codex:context-changed", {
-          bubbles: true,
-          detail: { id: item.id, delivered: !!result },
-        }),
+        new CustomEvent("codex:context-changed", { bubbles: true }),
       );
       if (leaving) return;
       const started = state.threadID
@@ -768,9 +767,11 @@ export function outgoing(_hook: HTMLElement, _swapped: boolean): void {
       let prompt = Str.trim(text ?? required(input).value);
       if (!prompt) return;
       const body = prompt;
-      const context = form.querySelector<HTMLElement>("[data-slot=chat-page-context]");
-      if (context?.hidden === false && context.dataset.url) {
-        prompt += "\n\nCurrent page: " + required(context.querySelector<HTMLAnchorElement>("a")).href;
+      // The context tab stands on the composer's edge, outside its form.
+      const context = form.closest("[data-chat-composer]")?.querySelector<HTMLElement>("[data-slot=chat-page-context]");
+      const paused = pageSharingPaused(form);
+      if (!paused && context?.dataset.url) {
+        prompt += "\n\nCurrent page: " + new URL(context.dataset.url, location.origin).href;
       }
       const state = initialize(required(chat));
       const links: Link[] = [];
@@ -789,20 +790,18 @@ export function outgoing(_hook: HTMLElement, _swapped: boolean): void {
         links,
         id,
         model: form.querySelector<HTMLInputElement>("[name=model]")?.value || "",
+        paused,
         prompt,
         scope: scopeOf(required(chat)),
       });
       keep(required(chat), item);
       place(required(chat), item);
-      required(chat).dispatchEvent(
-        new CustomEvent("codex:context-pending", { bubbles: true, detail: { id: item.id, links } }),
-      );
       if (text === undefined) {
         clearAttachments(form);
         required(input).value = "";
         required(input).dispatchEvent(new Event("input", { bubbles: true }));
       }
-      required(form.querySelector<HTMLElement>("[data-slot=chat-composer-editor]") ?? input).focus({
+      required(form.querySelector<HTMLElement>(EDITOR) ?? input).focus({
         preventScroll: true,
       });
       const scroll = required(chat).querySelector<HTMLElement>("[data-chat-scroll]");

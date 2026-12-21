@@ -1,4 +1,4 @@
-import { readURL } from "../../dom/failures";
+import { LINK, linkURL } from "../chatcomposer/link";
 import { currentPageContext } from "./page_context";
 
 type Link = { url: string; label: string; source?: string };
@@ -18,11 +18,8 @@ function safeLink(value: unknown): Link | undefined {
   const { url, label, source } = value as Partial<Link>;
   if (typeof url !== "string" || !url || typeof label !== "string" || !label) return undefined;
   // A malformed link stays plain text.
-  const target = readURL(url.toLowerCase().startsWith("www.") ? "https://" + url : url, location.origin);
-  if (target && (target.protocol === "http:" || target.protocol === "https:") && !target.username && !target.password) {
-    return { url, label, ...(source ? { source } : {}) };
-  }
-  return undefined;
+  if (!linkURL(url, location.origin)) return undefined;
+  return { url, label, ...(source ? { source } : {}) };
 }
 
 document.addEventListener("codex:collect-outgoing-links", event => {
@@ -30,7 +27,7 @@ document.addEventListener("codex:collect-outgoing-links", event => {
   if (!(form instanceof HTMLFormElement)) return;
   const detail = event.detail;
   if (detail.includeDraft) {
-    form.querySelectorAll<HTMLElement>('[data-slot="chat-composer-link"]').forEach(chip => {
+    form.querySelectorAll<HTMLElement>(LINK).forEach(chip => {
       const link = safeLink({ url: chip.dataset.url, source: "manual", label: chip.dataset.label || chip.textContent });
       if (link) detail.links.push(link);
     });
@@ -69,11 +66,8 @@ document.addEventListener("codex:render-outgoing-links", event => {
     const chip = template.content.firstElementChild?.cloneNode(true);
     if (!(chip instanceof HTMLElement)) break;
     const anchor = chip.querySelector<HTMLAnchorElement>('[data-slot="link-chip"]')!;
-    const destination = new URL(
-      next.link.url.toLowerCase().startsWith("www.") ? "https://" + next.link.url : next.link.url,
-      location.origin,
-    );
-    if (destination.protocol !== "http:" && destination.protocol !== "https:") return;
+    const destination = linkURL(next.link.url, location.origin);
+    if (!destination) return;
     anchor.href = destination.href;
     anchor.title = next.link.url;
     anchor.target = "_blank";

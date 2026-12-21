@@ -313,8 +313,9 @@
   --nav-row-depth: 0;
   /* 0 in an expanded list, 1 in the collapsed icon column: a row whose icon
      shows only collapsed (navitem's IconCollapsedOnly) slides it in over its
-     label as this turns 1, and out again as it turns 0. Nothing sets it to 1
-     yet; the collapsible sidebar will. */
+     label as this turns 1, and out again as it turns 0. The mail sidebar
+     sets it to 1 in its collapsed column (app_layout.templ's
+     sidebarColumnClass). */
   --nav-row-collapsed: 0;
   --nav-row-max-depth: 99;
   /* A label folder's toggle is a --nav-row-toggle-size box starting
@@ -352,6 +353,27 @@
   --nav-row-section-toggle-end: 0px;
   --nav-row-section-toggle-gap: 0px;
   --nav-row-section-glyph: 12px;
+
+  /* The collapsible sidebar's timings, all in one place to tune together.
+     Its widths sit with the shell's other widths in app/srv/mailui/app.css
+     (--shell-sidebar-width, --shell-sidebar-collapsed-width). The drawer kit
+     reads these for every column drawer: ui/components/drawer/peek.ts reads
+     the three delays once, when it first needs them, and the drawer and the
+     top bar's brand column ease their widths over the duration.
+       peek-delay  how long the pointer or keyboard focus rests in the
+                   collapsed column before it peeks.
+       fold-delay  how long after the pointer and keyboard focus both leave
+                   a peek it folds back; coming back meanwhile keeps it open.
+       quick-exit  leaving within this long of the entry that started the
+                   peek's wait folds it at once, with no fold delay, so a
+                   pointer that only brushed the column doesn't hold it open.
+       duration    how long the docked width takes to change as the sidebar
+                   collapses, expands, peeks or folds, and the brand column's
+                   width with it. */
+  --shell-sidebar-peek-delay: 150ms;
+  --shell-sidebar-fold-delay: 150ms;
+  --shell-sidebar-quick-exit: 300ms;
+  --shell-sidebar-duration: 150ms;
 
   /* The reader's left gutter: the width of the avatar column, not the padding
      before it. The reader head and the thread entries below it are separated by

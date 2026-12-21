@@ -247,9 +247,48 @@ func newTwMerge() twmerge.TwMergeFn {
 	var mu sync.Mutex
 	return func(classes ...string) string {
 		mu.Lock()
-		defer mu.Unlock()
-		return merge(classes...)
+		merged := merge(classes...)
+		mu.Unlock()
+		return inWrittenOrder(merged, classes)
 	}
+}
+
+// inWrittenOrder puts merged, the classes tailwind-merge-go kept, back in the
+// order they were written in classes. The library only ever drops classes, but
+// it gathers the Tailwind ones in a map and emits them in that map's order,
+// which Go randomizes: a string came out "mt-1 list-none" in one process and
+// "list-none mt-1" in the next, so markup and any test that read it changed
+// from run to run. Where a class is written more than once, the occurrences
+// the library kept are its last ones, so those are the ones placed.
+func inWrittenOrder(merged string, classes []string) string {
+	kept := strings.Fields(merged)
+	if len(kept) < 2 {
+		return merged
+	}
+	want := make(map[string]int, len(kept))
+	for _, class := range kept {
+		want[class]++
+	}
+	var written []string
+	for _, list := range classes {
+		written = append(written, strings.Fields(list)...)
+	}
+	later := make(map[string]int, len(written))
+	for _, class := range written {
+		later[class]++
+	}
+	out := make([]string, 0, len(kept))
+	for _, class := range written {
+		later[class]--
+		if want[class] > later[class] {
+			out = append(out, class)
+			want[class]--
+		}
+	}
+	if len(out) != len(kept) {
+		return merged
+	}
+	return strings.Join(out, " ")
 }
 
 var twMerge = newTwMerge()

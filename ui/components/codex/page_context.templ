@@ -1,21 +1,59 @@
 package codex
 
 import (
+	"strconv"
+
+	"github.com/housecat-inc/scratch/ui/components/switcher"
 	"github.com/housecat-inc/scratch/ui/icons"
 )
 
+// pageContext is the composer's context line, a tab on the composer's top
+// edge from its left: the page the agent is told of with the next message, or
+// that there is none, and a switch that stops telling it. Switched off, the
+// tab keeps its size: the eye closes and the name dims, struck through. It is
+// as wide as its text, and never reaches past the middle of Send. It is always there, so the
+// composer keeps one height, and its script (page_context.ts) keeps it to
+// the page the user is on. Each kind of page has its icon; the line's
+// data-kind shows the one that applies.
 templ pageContext(in ChatIn) {
 	{{ href := pageContextURL(in) }}
-	{{ label := LinkPreview(ctx, href, in.LinkOrigins) }}
+	{{ label := pageContextLabel(ctx, href, in.LinkOrigins) }}
 	{{ key := MailContextKey(href, in.LinkOrigins) }}
 	{{ last := lastContext(ctx, in) }}
-	<div data-slot="chat-page-context" data-url={ href } data-context-key={ key } data-last-context={ last } data-dismissed="false" hidden class="px-3 pt-2">
-		<div class="squircle-pill flex w-fit max-w-full items-center gap-1 border border-border bg-muted px-1.5 py-0.5 type-caption-100 text-primary">
-			@icons.Render(icons.Mail, icons.Props{Class: "size-3 shrink-0"})
-			<a data-slot="chat-page-context-link" href={ href } title={ href } target="_blank" rel="noopener noreferrer" class="min-w-0 truncate hover:underline focus-visible:outline-2 focus-visible:outline-ring"><span data-slot="chat-page-context-label">{ label.Label }</span><span data-slot="chat-page-context-detail" class="text-muted-foreground">{ contextDetail(label.Context) }</span></a>
-			<button data-slot="chat-page-context-remove" type="button" aria-label="Remove current page from message" title="Remove current page from message" class="flex size-6 shrink-0 items-center justify-center rounded hover:bg-selected focus-visible:outline-2 focus-visible:outline-ring">
-				@icons.Render(icons.Close, icons.Props{Class: "size-3"})
-			</button>
-		</div>
+	<div
+		data-slot="chat-page-context"
+		data-kind={ pageContextKind(href) }
+		data-paused={ strconv.FormatBool(in.PageSharingPaused) }
+		data-sharing-url={ Path + "/threads/" + ThreadPlaceholder + "/page-sharing" }
+		data-url={ href }
+		data-context-key={ key }
+		data-last-context={ last }
+		title={ pageContextTitle(href, in.PageSharingPaused) }
+		class="relative z-10 -mb-px flex w-fit max-w-[calc(100%-var(--chat-send-mid,1.5rem))] min-w-0 items-center gap-1.5 squircle-t-[10px] border border-b-0 border-border bg-muted py-1 pr-1.5 pl-2.5 type-caption-100 text-muted-foreground group-has-[[data-prompt-field]:focus]/composer:border-[color-mix(in_srgb,var(--primary)_45%,var(--border))] group/context"
+	>
+		<span aria-hidden="true" class="hidden shrink-0 group-data-[kind=thread]/context:group-data-[paused=false]/context:inline-flex">
+			@icons.Render(icons.Mail, icons.Props{Class: "size-3"})
+		</span>
+		<span aria-hidden="true" class="hidden shrink-0 group-data-[kind=mailbox]/context:group-data-[paused=false]/context:inline-flex">
+			@icons.Render(icons.Inbox, icons.Props{Class: "size-3"})
+		</span>
+		<span aria-hidden="true" class="hidden shrink-0 group-data-[kind=search]/context:group-data-[paused=false]/context:inline-flex">
+			@icons.Render(icons.MailSearch, icons.Props{Class: "size-3"})
+		</span>
+		<span aria-hidden="true" class="hidden shrink-0 group-data-[kind=none]/context:inline-flex group-data-[paused=true]/context:inline-flex">
+			@icons.Render(icons.Hide, icons.Props{Class: "size-3"})
+		</span>
+		<span role="status" class="min-w-0 truncate group-data-[paused=true]/context:line-through group-data-[paused=true]/context:opacity-50"><span data-slot="chat-page-context-label" class="text-primary group-data-[kind=none]/context:text-muted-foreground">{ label.Label }</span><span data-slot="chat-page-context-detail">{ contextDetail(label.Context) }</span></span>
+		@switcher.Switch(switcher.Props{
+			Attributes: templ.Attributes{"aria-label": "Share this page with the agent", "data-action": "toggle-page-sharing"},
+			Checked:    !in.PageSharingPaused,
+			Class:      "-my-1 scale-75",
+		})
 	</div>
+}
+
+// pageContextHint is PageContextHint's markup: hidden, read by the context
+// line's script when its page is url.
+templ pageContextHint(url string, label LinkLabel) {
+	<div hidden data-slot="chat-page-context-hint" data-url={ url } data-label={ label.Label } data-detail={ label.Context }></div>
 }

@@ -1,10 +1,8 @@
+import { setAppHTML } from "../../dom/app_html";
 import { composing } from "../../dom/keyinfo";
 import { on } from "../../dom/keys";
-import { readDecoded } from "../../dom/wire";
-import * as Wire from "../../schemas/schemas.gen";
+import { EDITOR as editorSelector, EDITOR_SLOT, LINK as chipSelector, LINK_SLOT, linkURL, previewLink } from "./link";
 
-const editorSelector = '[data-slot="chat-composer-editor"]';
-const chipSelector = '[data-slot="chat-composer-link"]';
 const editors = new WeakMap<HTMLTextAreaElement, HTMLElement>();
 const labels = new WeakMap<HTMLElement, Map<string, Promise<string>>>();
 
@@ -49,7 +47,7 @@ function restore(editor: HTMLElement, redo: boolean): void {
   const target = (redo ? history.redo : history.undo).pop();
   if (!target) return;
   (redo ? history.undo : history.redo).push(snapshot(editor));
-  editor.innerHTML = target.html;
+  setAppHTML(editor, target.html);
   editor.focus();
   const range = document.createRange();
   range.selectNodeContents(editor);
@@ -67,18 +65,13 @@ function restore(editor: HTMLElement, redo: boolean): void {
   enrich(editor);
 }
 
-function linkURL(text: string): URL | null {
+// pastedLink is where text goes when all of it is one link, as a paste of an
+// address is.
+function pastedLink(text: string): URL | undefined {
   const value = text.trim();
-  if (/\s/.test(value) || value.length > 4096) return null;
-  if (!/^(https?:\/\/|www\.|\/mail(?:[/?#]|$))/i.test(value)) return null;
-  try {
-    const url = new URL(value.toLowerCase().startsWith("www.") ? "https://" + value : value, location.origin);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-    if (url.username || url.password) return null;
-    return url;
-  } catch {
-    return null;
-  }
+  if (/\s/.test(value) || value.length > 4096) return undefined;
+  if (!/^(https?:\/\/|www\.|\/mail(?:[/?#]|$))/i.test(value)) return undefined;
+  return linkURL(value, location.origin);
 }
 
 function plainText(node: Node): string {
@@ -102,7 +95,8 @@ function sync(field: HTMLTextAreaElement, editor: HTMLElement): void {
 }
 
 function fallback(url: string): string {
-  const parsed = new URL(url.toLowerCase().startsWith("www.") ? "https://" + url : url, location.origin);
+  const parsed = linkURL(url, location.origin);
+  if (!parsed) return url;
   return parsed.hostname + (parsed.pathname === "/" ? "" : parsed.pathname);
 }
 
@@ -115,24 +109,12 @@ function enrich(editor: HTMLElement): void {
       cache.set(
         url,
         (async () => {
-          const controller = new AbortController();
-          const timeout = window.setTimeout(() => controller.abort(), 2000);
           try {
-            const response = await fetch("/codex/link-preview?url=" + encodeURIComponent(url), {
-              signal: controller.signal,
-            });
-            if (!response.ok) return fallback(url);
-            const label = readDecoded(
-              Wire.LinkPreviewOut,
-              { endpoint: "/codex/link-preview", operation: "chat.composer-link-label" },
-              await response.json(),
-            );
-            if (!label.label) return fallback(url);
+            const label = await previewLink(url, { operation: "chat.composer-link-label" });
+            if (!label?.label) return fallback(url);
             return label.label + (label.context ? " · " + label.context : "");
           } catch {
             return fallback(url);
-          } finally {
-            clearTimeout(timeout);
           }
         })(),
       );
@@ -160,11 +142,11 @@ function insert(editor: HTMLElement, text: string): void {
   const range = selected.getRangeAt(0);
   range.deleteContents();
   const fragmentToInsert = document.createDocumentFragment();
-  const destination = linkURL(text);
-  if (destination && (destination.protocol === "https:" || destination.protocol === "http:")) {
+  const destination = pastedLink(text);
+  if (destination) {
     const url = text.trim();
     const chip = document.createElement("a");
-    chip.dataset.slot = "chat-composer-link";
+    chip.dataset.slot = LINK_SLOT;
     chip.dataset.url = url;
     chip.contentEditable = "false";
     chip.title = url;
@@ -201,7 +183,7 @@ function enhance(field: HTMLTextAreaElement): HTMLElement {
   const start = field.selectionStart;
   const end = field.selectionEnd;
   const editor = document.createElement("div");
-  editor.dataset.slot = "chat-composer-editor";
+  editor.dataset.slot = EDITOR_SLOT;
   editor.contentEditable = "true";
   editor.setAttribute("role", "textbox");
   editor.setAttribute("aria-multiline", "true");
@@ -306,7 +288,7 @@ document.addEventListener("paste", event => {
   let editor = target.closest<HTMLElement>(editorSelector);
   if (target !== field && !editor) return;
   const text = event.clipboardData.getData("text/plain").replaceAll(/\r\n?/g, "\n");
-  if (!editor && !linkURL(text)) return;
+  if (!editor && !pastedLink(text)) return;
   event.preventDefault();
   editor ??= enhance(field);
   insert(editor, text);

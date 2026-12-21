@@ -1,15 +1,25 @@
 // The delegated script every popover on a page shares. Unlike the tooltip it
 // rides the browser's own popovertarget wiring: the button opens and closes the
-// positioner without script, and this module reacts to the toggle event to
-// place, label, focus and animate it.
+// positioner without script. The anchored popup module (ui/dom/popup.ts),
+// which the popover registers with as a family, hears the toggle event,
+// keeps the trigger's open state, places the positioner and closes it when
+// focus leaves; this module labels, focuses and animates the popup, opens it
+// on hover, and traps focus in a modal one, with the presence module
+// (ui/dom/presence.ts) marking it in and out and timing the hover, as it does
+// for the tooltip. Focus goes back as the browser hands it back, and no
+// further.
 
 import { tabbable } from "tabbable";
 import { hide, intAttr, isOpen, leaves, show, supportsTopLayer } from "../../dom/dom";
 import { layer } from "../../dom/keys";
-import { registerComponent } from "../../dom/lifecycle";
-import { track, untrack } from "../../floating/floating";
+import { discoverComponents, registerComponent } from "../../dom/lifecycle";
+import { type Popup, registerPopup } from "../../dom/popup";
+import { type HoverIntent, hoverIntentOn, registerPresence } from "../../dom/presence";
 
 const ROOT = "[data-slot=popover]";
+// A popover's trigger is whichever button in its root opens it: the Trigger
+// part, or a button of another component wearing TriggerAttributes.
+const TRIGGER = "[popovertarget]:not([popovertargetaction=hide])";
 const POSITIONER = "[data-slot=popover-positioner]";
 const POPUP = "[data-slot=popover-popup]";
 const TITLE = "[data-slot=popover-title]";
@@ -20,27 +30,25 @@ const DESCRIPTION = "[data-slot=popover-description]";
 const MODAL_POSITIONER = ROOT + "[data-modal] > " + POSITIONER;
 
 const DEFAULT_DELAY = 300;
-const ENDING_TIMEOUT = 300;
 
-type State = {
+const presenceOf = registerPresence({ popup: POPUP, positioner: POSITIONER });
+
+// Hover is a positioner's hover intent, and whether its opening about to
+// happen is the pointer's, which leaves focus where it was.
+type Hover = {
   byHover: boolean;
-  closeTimer: number;
-  endingTimer: number;
-  frame: number;
-  hoverOpened: boolean;
-  onEnd: ((event: TransitionEvent) => void) | null;
-  openTimer: number;
+  intent: HoverIntent;
 };
 
-const states = new WeakMap<Element, State>();
+// The mounted positioners' hover intents, each dropped as its mount is
+// released.
+const hovers = new Map<Element, Hover>();
 
-function stateOf(positioner: HTMLElement): State {
-  let st = states.get(positioner);
-  if (!st) {
-    st = { byHover: false, closeTimer: 0, endingTimer: 0, frame: 0, hoverOpened: false, onEnd: null, openTimer: 0 };
-    states.set(positioner, st);
-  }
-  return st;
+// hoverAt answers a positioner's hover, first mounting one the pointer reached
+// ahead of the discovery observer: one a script inserted in the same task.
+function hoverAt(positioner: HTMLElement): Hover | undefined {
+  if (!hovers.has(positioner) && positioner.isConnected) discoverComponents(positioner);
+  return hovers.get(positioner);
 }
 
 function triggerSelector(positioner: HTMLElement): string {
@@ -69,19 +77,6 @@ function positionerOf(trigger: Element): HTMLElement | null {
   return positioner?.matches(POSITIONER) === true ? positioner : null;
 }
 
-function cancelEnding(st: State, positioner: HTMLElement, popup: HTMLElement | null): void {
-  if (st.endingTimer) {
-    clearTimeout(st.endingTimer);
-    st.endingTimer = 0;
-  }
-  if (st.onEnd) {
-    positioner.removeEventListener("transitionend", st.onEnd);
-    st.onEnd = null;
-  }
-  positioner.removeAttribute("data-ending-style");
-  popup?.removeAttribute("data-ending-style");
-}
-
 function label(popup: HTMLElement | null, positioner: HTMLElement): void {
   if (!popup) return;
   const title = positioner.querySelector(TITLE);
@@ -96,63 +91,21 @@ function focusInto(popup: HTMLElement | null): void {
   (first ?? popup).focus({ preventScroll: true });
 }
 
-function opened(positioner: HTMLElement): void {
-  const st = stateOf(positioner);
-  const popup = positioner.querySelector<HTMLElement>(POPUP);
-  cancelEnding(st, positioner, popup);
-  positioner.setAttribute("data-open", "");
-  positioner.removeAttribute("data-closed");
-  if (popup) {
-    popup.setAttribute("data-open", "");
-    popup.removeAttribute("data-closed");
-  }
-  triggersOf(positioner).forEach((trigger) => {
-    trigger.setAttribute("data-popup-open", "");
-    trigger.setAttribute("aria-expanded", "true");
-  });
+function opened({ popup, positioner }: Popup): void {
+  if (!positioner) return;
+  presenceOf(positioner)?.enter();
   label(popup, positioner);
-  const anchor = anchorOf(positioner);
-  // track never rejects: a placement that fails is reported where it ran.
-  if (anchor) void track(anchor, positioner);
-  positioner.setAttribute("data-starting-style", "");
-  popup?.setAttribute("data-starting-style", "");
-  void positioner.offsetWidth;
-  cancelAnimationFrame(st.frame);
-  st.frame = requestAnimationFrame(() => {
-    st.frame = 0;
-    positioner.removeAttribute("data-starting-style");
-    popup?.removeAttribute("data-starting-style");
-  });
   // A popover opened by hover leaves focus where it was: moving the caret out
   // of what someone is reading or typing is worse than an unfocused popup.
-  if (!st.byHover) focusInto(popup);
-  st.byHover = false;
+  const hover = hovers.get(positioner);
+  if (hover?.byHover !== true) focusInto(popup);
+  if (hover) hover.byHover = false;
 }
 
-function closed(positioner: HTMLElement): void {
-  const st = stateOf(positioner);
-  const popup = positioner.querySelector<HTMLElement>(POPUP);
-  st.hoverOpened = false;
-  untrack(positioner);
-  positioner.removeAttribute("data-open");
-  positioner.setAttribute("data-closed", "");
-  if (popup) {
-    popup.removeAttribute("data-open");
-    popup.setAttribute("data-closed", "");
-  }
-  triggersOf(positioner).forEach((trigger) => {
-    trigger.removeAttribute("data-popup-open");
-    trigger.setAttribute("aria-expanded", "false");
-  });
-  positioner.setAttribute("data-ending-style", "");
-  popup?.setAttribute("data-ending-style", "");
-  st.onEnd = (event: TransitionEvent) => {
-    if (event.target === positioner) cancelEnding(st, positioner, popup);
-  };
-  positioner.addEventListener("transitionend", st.onEnd);
-  st.endingTimer = window.setTimeout(() => {
-    cancelEnding(st, positioner, popup);
-  }, ENDING_TIMEOUT);
+function closed({ positioner }: Popup): void {
+  if (!positioner) return;
+  hovers.get(positioner)?.intent.closed();
+  presenceOf(positioner)?.exit();
 }
 
 function hoverTriggerOf(target: EventTarget | null): HTMLElement | null {
@@ -169,46 +122,22 @@ function stays(positioner: HTMLElement, related: EventTarget | null): boolean {
   return !!related.closest(triggerSelector(positioner));
 }
 
-function scheduleHoverClose(trigger: HTMLElement, positioner: HTMLElement): void {
-  const st = stateOf(positioner);
-  if (st.openTimer) {
-    clearTimeout(st.openTimer);
-    st.openTimer = 0;
-  }
-  if (!st.hoverOpened) return;
-  if (st.closeTimer) clearTimeout(st.closeTimer);
-  st.closeTimer = window.setTimeout(() => {
-    st.closeTimer = 0;
-    st.hoverOpened = false;
-    hide(positioner);
-  }, intAttr(trigger, "data-close-delay", 0));
-}
-
 function install(): void {
-  document.addEventListener(
-    "toggle",
-    (event) => {
-      const positioner = event.target;
-      if (!(positioner instanceof HTMLElement) || !positioner.matches(POSITIONER) || !positioner.isConnected) return;
-      if (event.newState === "open") opened(positioner);
-      else closed(positioner);
-    },
-    true,
-  );
-
-  document.addEventListener("focusout", (event) => {
-    const from = event.target;
-    if (!(from instanceof Element)) return;
-    const positioner = from.closest<HTMLElement>(POSITIONER);
-    if (!positioner || !isOpen(positioner)) return;
+  registerPopup({
+    // The trigger in the popover's own root, which the module takes by
+    // default, or else the first button on the page that names it.
+    anchor: ({ positioner, trigger }) => trigger ?? (positioner ? anchorOf(positioner) : null),
+    closed,
     // A modal popover is a key router layer, which brings focus back on the
     // next key, so focus leaving it does not close it; a press outside still
     // does, through the browser's light dismiss.
-    if (positioner.matches(MODAL_POSITIONER)) return;
-    const next = event.relatedTarget;
-    if (!(next instanceof Element)) return;
-    if (positioner.contains(next) || next.closest(triggerSelector(positioner))) return;
-    hide(positioner);
+    dismissOnFocusOut: ({ positioner }) => positioner?.matches(MODAL_POSITIONER) !== true,
+    opened,
+    popup: POPUP,
+    positioner: POSITIONER,
+    returnFocus: false,
+    root: ROOT,
+    trigger: TRIGGER,
   });
 
   document.addEventListener("pointerover", (event) => {
@@ -216,57 +145,47 @@ function install(): void {
     const trigger = hoverTriggerOf(event.target);
     if (trigger && leaves(trigger, event.relatedTarget)) {
       const positioner = positionerOf(trigger);
-      if (!positioner) return;
-      const st = stateOf(positioner);
-      if (st.closeTimer) {
-        clearTimeout(st.closeTimer);
-        st.closeTimer = 0;
+      if (positioner) {
+        hoverAt(positioner)?.intent.enter(intAttr(trigger, "data-delay", DEFAULT_DELAY), isOpen(positioner));
       }
-      if (isOpen(positioner) || st.openTimer) return;
-      st.openTimer = window.setTimeout(() => {
-        st.openTimer = 0;
-        st.byHover = true;
-        st.hoverOpened = true;
-        show(positioner);
-      }, intAttr(trigger, "data-delay", DEFAULT_DELAY));
       return;
     }
     if (!(event.target instanceof Element)) return;
     const entered = event.target.closest<HTMLElement>(POSITIONER);
-    if (!entered || !leaves(entered, event.relatedTarget)) return;
-    const st = stateOf(entered);
-    if (st.closeTimer) {
-      clearTimeout(st.closeTimer);
-      st.closeTimer = 0;
-    }
+    if (entered && leaves(entered, event.relatedTarget)) hoverAt(entered)?.intent.hold();
   });
 
   document.addEventListener("pointerout", (event) => {
     const trigger = hoverTriggerOf(event.target);
     if (trigger && leaves(trigger, event.relatedTarget)) {
       const positioner = positionerOf(trigger);
-      if (positioner && !stays(positioner, event.relatedTarget)) scheduleHoverClose(trigger, positioner);
+      if (positioner && !stays(positioner, event.relatedTarget)) {
+        hoverAt(positioner)?.intent.leave(intAttr(trigger, "data-close-delay", 0));
+      }
       return;
     }
     if (!(event.target instanceof Element)) return;
     const left = event.target.closest<HTMLElement>(POSITIONER);
     if (!left || !leaves(left, event.relatedTarget) || stays(left, event.relatedTarget)) return;
     const hoverTrigger = anchorOf(left);
-    if (hoverTrigger?.hasAttribute("data-open-on-hover") === true) scheduleHoverClose(hoverTrigger, left);
+    if (hoverTrigger?.hasAttribute("data-open-on-hover") === true) {
+      hoverAt(left)?.intent.leave(intAttr(hoverTrigger, "data-close-delay", 0));
+    }
   });
 
   registerComponent(POSITIONER, (positioner, signal) => {
-    signal.addEventListener("abort", () => {
-      const st = states.get(positioner);
-      if (st) {
-        clearTimeout(st.openTimer);
-        clearTimeout(st.closeTimer);
-        cancelAnimationFrame(st.frame);
-        cancelEnding(st, positioner, positioner.querySelector<HTMLElement>(POPUP));
-      }
-      untrack(positioner);
-      states.delete(positioner);
-    }, { once: true });
+    const hover: Hover = {
+      byHover: false,
+      intent: hoverIntentOn(signal, {
+        close: () => hide(positioner),
+        open: () => {
+          hover.byHover = true;
+          show(positioner);
+        },
+      }),
+    };
+    hovers.set(positioner, hover);
+    signal.addEventListener("abort", () => hovers.delete(positioner), { once: true });
     if (positioner.closest(ROOT)?.hasAttribute("data-default-open") === true) show(positioner);
   });
 

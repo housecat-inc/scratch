@@ -17,6 +17,7 @@ import (
 	"github.com/housecat-inc/scratch/pkg/todo"
 	"github.com/housecat-inc/scratch/pkg/ui"
 	"github.com/housecat-inc/scratch/pkg/workflow"
+	"github.com/housecat-inc/scratch/ui/dist"
 	"github.com/spf13/cobra"
 )
 
@@ -101,6 +102,7 @@ func newRootCmd() *cobra.Command {
 			codex := chat.NewCodexServer(chatSvc).WithLabel(todo.ChatLabel)
 			srv.Mux.Handle("/codex", codex.Handler())
 			srv.Mux.Handle("/codex/", codex.Handler())
+			srv.Mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(dist.FS)))
 			srv.Mux.Handle("/static/", http.StripPrefix("/static/", ui.StaticHandler()))
 			webSrv := todo.NewWebServerWithChat(svc, chatSvc, logger)
 			webSrv.SetContacts(store)

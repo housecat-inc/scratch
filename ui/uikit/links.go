@@ -2,8 +2,10 @@ package uikit
 
 import (
 	"bytes"
+	"context"
 	"html"
 	"io"
+	"maps"
 	"net/url"
 	"regexp"
 	"slices"
@@ -40,10 +42,20 @@ func LinkedText(text string, attributes LinkAttributes) templ.Component {
 		offset = match[0] + len(label)
 	}
 	out.WriteString(html.EscapeString(text[offset:]))
-	return templ.Raw(string(linkAttributes([]byte(out.String()), attributes)))
+	return linkedHTML([]byte(out.String()), attributes)
 }
 
-func linkAttributes(source []byte, attributes LinkAttributes) []byte {
+// linkedHTML renders source with attributes added to each link. A link given
+// an hx- attribute also gets hx-nonce, the response's CSP nonce read from the
+// render's context, as utils.HxNonce gives a template's htmx elements.
+func linkedHTML(source []byte, attributes LinkAttributes) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		_, err := w.Write(linkAttributes(source, attributes, templ.GetNonce(ctx)))
+		return err
+	})
+}
+
+func linkAttributes(source []byte, attributes LinkAttributes, nonce string) []byte {
 	if attributes == nil {
 		return source
 	}
@@ -79,6 +91,13 @@ func linkAttributes(source []byte, attributes LinkAttributes) []byte {
 			continue
 		}
 		updates := attributes(href)
+		for key := range updates {
+			if nonce != "" && strings.HasPrefix(key, "hx-") {
+				updates = maps.Clone(updates)
+				updates["hx-nonce"] = nonce
+				break
+			}
+		}
 		keys := make([]string, 0, len(updates))
 		for key := range updates {
 			keys = append(keys, key)

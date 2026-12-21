@@ -10,6 +10,8 @@ type ShellCookies struct {
 	ChatLast string `json:"chat_last"`
 	// NavSections is the sidebar sections the user opened or closed.
 	NavSections string `json:"nav_sections"`
+	// Sidebar is whether the user collapsed the docked sidebar.
+	Sidebar string `json:"sidebar"`
 }
 
 // NavSections is the value of the cookie ShellCookies.NavSections names, as
@@ -23,4 +25,12 @@ type NavSections map[string]bool
 // server reads it, both through this type's Schema.
 type ChatLast struct {
 	ID string `json:"id"`
+}
+
+// SidebarPreference is the value of the cookie ShellCookies.Sidebar names, as
+// JSON: whether the user collapsed the docked sidebar to its icon column.
+// ui/dom/shellprefs.ts writes it and the server reads it, both through this
+// type's Schema. A missing cookie is an expanded sidebar.
+type SidebarPreference struct {
+	Collapsed bool `json:"collapsed"`
 }

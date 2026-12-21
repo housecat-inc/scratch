@@ -53,6 +53,10 @@ func TestAddComment(t *testing.T) {
 
 Run `go run ./cmd/checks ./pkg/<dir>` to check one package.
 
+## Shared UI
+
+`ui/` is a snapshot of housecat's shared `ui/` module; edit it in place. Its tests follow housecat's conventions, so `mage check` and `docs/tests.txt` cover the rest of the repo. `go run ./cmd/assets` rebuilds `ui/dist`.
+
 ## Build & codegen
 
 Build and dev tasks run through [mage](https://magefile.org); Go tools are invoked with `go tool`:

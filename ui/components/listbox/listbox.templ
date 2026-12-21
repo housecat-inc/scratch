@@ -19,8 +19,9 @@ type PositionerProps struct {
 
 // Positioner is the popup's box in the top layer, where no ancestor's
 // overflow can clip it. The browser shows it from the trigger's
-// popovertarget and hides it on an outside press; listbox.ts places it
-// against the trigger through ui/floating. None of its classes may set
+// popovertarget and hides it on an outside press; the anchored popup module
+// (ui/dom/popup.ts) places it against the trigger through ui/floating. None
+// of its classes may set
 // display, since an author display rule would beat the one that hides a
 // closed popover.
 //

@@ -27,6 +27,9 @@ func tree(root string) (map[string][]*Node, error) {
 			if path != root && slices.Contains(skipDirs, d.Name()) {
 				return filepath.SkipDir
 			}
+			if path == filepath.Join(root, "ui") {
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		if !strings.HasSuffix(path, "_test.go") {

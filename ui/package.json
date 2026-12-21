@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
-    "@klinking/squircle": "1.2.0",
+    "@klinking/squircle": "2.0.0-alpha.1",
     "@use-gesture/vanilla": "10.3.1",
     "effect": "4.0.6",
     "tabbable": "6.5.0"

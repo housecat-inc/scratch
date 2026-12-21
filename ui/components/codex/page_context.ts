@@ -1,327 +1,284 @@
-import * as Schema from "effect/Schema";
-
 import { setAttributeIfChanged, setTextIfChanged } from "../../dom/dom";
-import { forgetStorage, isAborted, readJSON, readStorage, writeStorage } from "../../dom/failures";
+import { isAborted } from "../../dom/failures";
 import { registerComponent } from "../../dom/lifecycle";
 import { reportError } from "../../dom/runtime";
-import { readDecoded } from "../../dom/wire";
-import * as Wire from "../../schemas/schemas.gen";
+import { createChatPageContext, samePage } from "./page_context_core";
+import { browserHost } from "./page_context_host";
 
-// The chat's own events (codex.Outgoing's script, and the HX-Trigger header
-// for the baseline), which bubble from the chat. A context-changed without a
-// message says only that the chat changed. The baseline is the server's JSON,
-// a codex.ContextBaseline, decoded where it is read.
+// The chat's own event (codex.Outgoing's script), which bubbles from the
+// chat. A context-changed says that the chat changed, after a send settled
+// or otherwise.
 declare global {
   interface GlobalEventHandlersEventMap {
-    "codex:context-adopt": CustomEvent<{ threadID: string }>;
-    "codex:context-baseline": CustomEvent<unknown>;
-    "codex:context-changed": CustomEvent<{ id?: string; delivered?: boolean } | null>;
-    "codex:context-pending": CustomEvent<{ id: string; links: { url: string; source?: string }[] }>;
+    "codex:context-changed": CustomEvent<null>;
+    // The page a chat is shown on changing without a navigation, on the
+    // document, from the page's own script (the mail chat rail).
+    "mail:chat-context": Event;
   }
 }
 
-const chips = new Set<HTMLElement>();
-const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
-type ChipParts = { link: HTMLAnchorElement; label: HTMLElement; detail: HTMLElement };
-const parts = new WeakMap<HTMLElement, ChipParts>();
-const selector = '[data-slot="chat-page-context"]';
-// PageState is what the page context keeps in sessionStorage for a chat:
-// the page it was last shown on, and whether it was dismissed there. Only
-// this script writes it.
-const PageState = Schema.Struct({ dismissed: Schema.Boolean, url: Schema.String });
-type PageState = typeof PageState.Type;
-const memory = new Map<string, PageState>();
-const checked = new WeakMap<HTMLElement, string>();
-const requests = new WeakMap<HTMLElement, AbortController>();
-type ContextState = { baseline: string; pending: { id: string; key: string }[] };
-const lastContexts = new Map<string, ContextState>();
-const baselines = new WeakMap<HTMLElement, string>();
+// This is chat page context's DOM adapter: it draws the composer's context
+// line from what the core in page_context_core.ts answers. The line is
+// always there: it names the page the agent is told of with the next
+// message, or says there is none.
+const SELECTOR = '[data-slot="chat-page-context"]';
+const LABEL = '[data-slot="chat-page-context-label"]';
+const DETAIL = '[data-slot="chat-page-context-detail"]';
+// HINT is the name a mail page brings in for the line when a swap shows it
+// (codex.PageContextHint).
+const HINT = '[data-slot="chat-page-context-hint"]';
+const ON_PAGE = "The agent knows you're on this page";
+const NO_PAGE = "The agent can't see the page you're on";
+const OFF = "Page sharing is off: the agent isn't told which page you're on";
+const host = browserHost();
+const context = createChatPageContext(host);
 
-function pageURL(): string {
-  const url = new URL(location.href);
-  if (url.pathname !== "/mail" && !url.pathname.startsWith("/mail/")) return "";
-  url.searchParams.delete("chat");
-  url.searchParams.delete("_partial");
-  url.searchParams.sort();
-  return url.pathname + url.search + url.hash;
-}
-
-function key(chip: HTMLElement, thread?: string): string {
-  const chat = chip.closest<HTMLElement>("[data-chat]");
-  return "housecat.chat.page."
-    + JSON.stringify([chat?.dataset.chatUser || "anonymous", thread ?? chat?.dataset.selectedThread ?? ""]);
-}
-
-function save(scope: string, state: PageState): void {
-  memory.set(scope, state);
-  writeStorage("session", scope, JSON.stringify(state));
-}
-
-function stateFor(chip: HTMLElement, url: string): PageState {
-  const scope = key(chip);
-  let state = memory.get(scope);
-  // Without a stored state, or with one that isn't JSON, the current page
-  // starts afresh.
-  if (!state) {
-    const stored = readJSON(readStorage("session", scope));
-    if (Schema.is(PageState)(stored)) state = stored;
-  }
-  if (!state || state.url !== url) {
-    state = { url, dismissed: false };
-    save(scope, state);
-  } else {
-    memory.set(scope, state);
-  }
-  return state;
-}
-
-function title(chip: HTMLElement, label: string, detail: string): void {
-  const elements = parts.get(chip);
-  if (!elements) return;
-  setTextIfChanged(elements.label, label);
-  setTextIfChanged(elements.detail, detail ? " · " + detail : "");
-}
-
-function cancelPreview(chip: HTMLElement): void {
-  requests.get(chip)?.abort();
-  clearTimeout(timers.get(chip));
-  requests.delete(chip);
-  timers.delete(chip);
-}
-
-async function enrich(chip: HTMLElement, url: string, thread: string): Promise<void> {
-  cancelPreview(chip);
-  const controller = new AbortController();
-  requests.set(chip, controller);
-  const timeout = setTimeout(() => controller.abort(), 2000);
-  timers.set(chip, timeout);
-  try {
-    const response = await fetch("/codex/link-preview?" + new URLSearchParams({ url, thread }).toString(), {
-      signal: controller.signal,
-    });
-    if (!response.ok) return;
-    const label = readDecoded(
-      Wire.LinkPreviewOut,
-      { endpoint: "/codex/link-preview", operation: "chat.page-context-label" },
-      await response.json(),
-    );
-    if (
-      !controller.signal.aborted && chip.isConnected && chip.dataset.url === url
-      && (chip.closest<HTMLElement>("[data-chat]")?.dataset.selectedThread || "") === thread
-      && requests.get(chip) === controller
-    ) {
-      title(chip, label.label, label.context);
-      setAttributeIfChanged(chip, "data-context-key", label.key);
-    }
-  } catch (failure) {
-    // The readable route label stays, whatever stopped the request.
-    if (!isAborted(failure)) reportError(failure, { operation: "chat.page-context-label" });
-  } finally {
-    clearTimeout(timeout);
-    if (requests.get(chip) === controller) {
-      requests.delete(chip);
-      timers.delete(chip);
+// hintFor is the name the page swapped in gives itself, when it is page.
+function hintFor(page: string): { label: string; detail: string } | undefined {
+  for (const hint of document.querySelectorAll<HTMLElement>(HINT)) {
+    if (hint.dataset.label && hint.dataset.url && samePage(hint.dataset.url, page, location.href)) {
+      return { detail: hint.dataset.detail ?? "", label: hint.dataset.label };
     }
   }
-}
-
-function updateChip(chip: HTMLElement): void {
-  if (!chip.isConnected) return;
-  const link = chip.querySelector<HTMLAnchorElement>("a");
-  const label = chip.querySelector<HTMLElement>('[data-slot="chat-page-context-label"]');
-  const detail = chip.querySelector<HTMLElement>('[data-slot="chat-page-context-detail"]');
-  if (!link || !label || !detail) {
-    cancelPreview(chip);
-    parts.delete(chip);
-    checked.delete(chip);
-    return;
-  }
-  const previous = parts.get(chip);
-  const replaced = previous?.link !== link || previous.label !== label || previous.detail !== detail;
-  if (replaced) {
-    parts.set(chip, { link, label, detail });
-    checked.delete(chip);
-  }
-  const url = pageURL();
-  const state = stateFor(chip, url);
-  const open = !!new URL(location.href).searchParams.get("chat");
-  const thread = chip.closest<HTMLElement>("[data-chat]")?.dataset.selectedThread || "";
-  const signature = JSON.stringify([url, thread]);
-  const changed = checked.get(chip) !== signature;
-  const scope = key(chip);
-  const baseline = chip.dataset.lastContext || "";
-  if (!lastContexts.has(scope)) lastContexts.set(scope, { baseline, pending: [] });
-  const hints = lastContexts.get(scope)!;
-  if (baselines.get(chip) !== baseline) {
-    hints.baseline = baseline;
-    baselines.set(chip, baseline);
-  }
-  if (changed) {
-    cancelPreview(chip);
-    checked.set(chip, signature);
-    if (url) void enrich(chip, url, thread);
-  }
-  setAttributeIfChanged(chip, "data-dismissed", String(state.dismissed));
-  const latest = hints.pending.at(-1)?.key ?? hints.baseline;
-  const hidden = !url || state.dismissed || !open || contextKey(url) === latest;
-  if (chip.hidden !== hidden) chip.hidden = hidden;
-  if (chip.dataset.url === url && !replaced) return;
-  setAttributeIfChanged(chip, "data-url", url);
-  setAttributeIfChanged(link, "title", url);
-  if (!url) {
-    link.removeAttribute("href");
-    return;
-  }
-  const route = new URL(url, location.origin);
-  if (route.protocol !== "http:" && route.protocol !== "https:") return;
-  link.href = route.href;
-  title(
-    chip,
-    route.pathname === "/mail" || route.pathname === "/mail/" ? "Mail" : "Email thread",
-    route.searchParams.get("account") || "",
-  );
-}
-function update(root?: Element): void {
-  for (const chip of chips) if (!root || root.contains(chip)) updateChip(chip);
-}
-
-document.addEventListener("click", event => {
-  const button = event.target instanceof Element
-    ? event.target.closest('[data-slot="chat-page-context-remove"]')
-    : null;
-  const chip = button?.closest<HTMLElement>(selector);
-  if (!chip) return;
-  save(key(chip), { url: pageURL(), dismissed: true });
-  chip.hidden = true;
-  chip.dataset.dismissed = "true";
-  chip.closest("form")?.querySelector<HTMLElement>('[data-slot="chat-composer-editor"], [data-prompt-field]')?.focus({
-    preventScroll: true,
-  });
-});
-for (const name of ["DOMContentLoaded", "htmx:after:settle", "htmx:after:history:update", "mail:chat-context"]) {
-  document.addEventListener(name, () => update());
-}
-// Discovery runs in the mutation microtask, before a newly inserted chip paints.
-registerComponent(selector, (chip, signal) => {
-  chips.add(chip);
-  signal.addEventListener("abort", () => {
-    chips.delete(chip);
-    cancelPreview(chip);
-    checked.delete(chip);
-    baselines.delete(chip);
-    parts.delete(chip);
-  }, { once: true });
-  updateChip(chip);
-});
-registerComponent("[data-chat]", (chat, signal) => {
-  const observer = new MutationObserver(changes => {
-    for (const change of changes) {
-      if (change.type === "attributes") {
-        if (change.target === chat) update(chat);
-        else if (change.target instanceof HTMLElement && change.target.matches(selector)) updateChip(change.target);
-      } else {
-        const chip = change.target instanceof Element ? change.target.closest<HTMLElement>(selector) : null;
-        if (chip) updateChip(chip);
-        for (const node of change.addedNodes) if (node instanceof Element) update(node);
-      }
-    }
-  });
-  observer.observe(chat, {
-    attributeFilter: ["data-selected-thread", "data-chat-user", "data-last-context"],
-    childList: true,
-    subtree: true,
-  });
-  signal.addEventListener("abort", () => observer.disconnect(), { once: true });
-});
-window.addEventListener("popstate", () => update());
-window.addEventListener("hashchange", () => update());
-if (document.readyState !== "loading") update();
-
-function refresh(): void {
-  for (const chip of chips) checked.delete(chip);
-  update();
-}
-
-document.addEventListener("codex:context-pending", event => {
-  const chat = event.target;
-  if (!(chat instanceof HTMLElement)) return;
-  const chip = chat.querySelector<HTMLElement>(selector);
-  const { id, links } = event.detail;
-  if (chip) {
-    for (const link of links) {
-      const context = contextKey(link.url);
-      if (context) lastContexts.get(key(chip))?.pending.push({ id, key: context });
-    }
-    update();
-  }
-});
-document.addEventListener("codex:context-changed", event => {
-  const detail = event.detail;
-  const chip = event.target instanceof Element ? event.target.querySelector<HTMLElement>(selector) : null;
-  if (chip && detail?.id) {
-    const hints = lastContexts.get(key(chip));
-    if (hints) {
-      const delivered = hints.pending.filter(hint => hint.id === detail.id);
-      const sent = delivered.at(-1);
-      if (detail.delivered === true && sent) hints.baseline = sent.key;
-      hints.pending = hints.pending.filter(hint => hint.id !== detail.id);
-    }
-  }
-  refresh();
-});
-document.addEventListener("codex:context-baseline", event => {
-  const { thread, key: baseline } = readDecoded(
-    Wire.ContextBaseline,
-    { endpoint: "/codex/threads/:thread/queue", operation: "codex.context-baseline" },
-    event.detail,
-  );
-  chips.forEach(chip => {
-    if (chip.closest<HTMLElement>("[data-chat]")?.dataset.selectedThread !== thread) return;
-    const hints = lastContexts.get(key(chip));
-    if (hints) hints.baseline = baseline;
-  });
-  update();
-});
-window.addEventListener("focus", refresh);
-
-document.addEventListener("codex:context-adopt", event => {
-  const chat = event.target;
-  if (!(chat instanceof HTMLElement)) return;
-  const chip = chat.querySelector<HTMLElement>(selector);
-  if (!chip) return;
-  const state = stateFor(chip, pageURL());
-  const scope = key(chip);
-  const next = key(chip, event.detail.threadID);
-  save(next, state);
-  if (lastContexts.has(scope)) lastContexts.set(next, lastContexts.get(scope)!);
-  lastContexts.delete(scope);
-  memory.delete(scope);
-  forgetStorage("session", scope);
-});
-
-function contextKey(href: string): string {
-  const url = new URL(href, location.origin);
-  if (url.origin !== location.origin && url.origin !== "https://mail.housecat.com") return "";
-  if (url.pathname !== "/mail" && !url.pathname.startsWith("/mail/")) return "";
-  const account = (url.searchParams.get("account") || "").trim().toLowerCase();
-  url.hash = "";
-  if (url.pathname === "/mail" || url.pathname === "/mail/") {
-    url.pathname = "/mail";
-    for (const key of ["chat", "_partial", "back"]) url.searchParams.delete(key);
-  } else {
-    url.search = "";
-  }
-  if (account) url.searchParams.set("account", account);
-  else url.searchParams.delete("account");
-  url.searchParams.sort();
-  return url.pathname + url.search;
-}
-
-export function currentPageContext(form: HTMLFormElement): { url: string; label: string; source: string } | undefined {
-  const chip = form.querySelector<HTMLElement>(selector);
-  if (chip) updateChip(chip);
-  if (!chip?.dataset.url || chip.dataset.dismissed === "true") return undefined;
-  const anchor = chip.querySelector<HTMLAnchorElement>("a");
-  if (anchor) return { url: anchor.href, label: anchor.textContent || "Current page", source: "automatic" };
   return undefined;
+}
+
+function threadOf(line: HTMLElement): string {
+  return line.closest<HTMLElement>("[data-chat]")?.dataset.selectedThread ?? "";
+}
+
+// Discovery runs in the mutation microtask, before a newly inserted line paints.
+registerComponent(SELECTOR, (line, signal) => {
+  let parts: { label: HTMLElement; detail: HTMLElement } | undefined;
+  // labelled is the page and thread the label is for; named, whether it is
+  // the page's own name, from the page or the server, and asked, whether the
+  // server was asked for it.
+  let labelled: string | undefined;
+  let named = false;
+  let asked = false;
+  // recheck is whether the server should be asked again about a page the
+  // line has named, when the window regains focus or the chat changed: the
+  // name stays until an answer replaces it.
+  let recheck = false;
+  // drawn is whether the line still holds the name the server drew it with,
+  // for the page in its data-url.
+  let drawn = true;
+  let request: AbortController | undefined;
+  // frame is the frame the line waits for a name in before it asks.
+  let frame = 0;
+
+  function title(label: string, detail: string): void {
+    if (!parts) return;
+    setTextIfChanged(parts.label, label);
+    setTextIfChanged(parts.detail, detail ? " · " + detail : "");
+  }
+
+  function cancelPreview(): void {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    request?.abort();
+    request = undefined;
+  }
+
+  // The route's label stays unless the server names the page in time.
+  function enrich(page: string, thread: string): void {
+    cancelPreview();
+    const controller = new AbortController();
+    request = controller;
+    void host.preview(page, thread, controller.signal).then((preview) => {
+      if (
+        !preview || controller.signal.aborted || request !== controller || !line.isConnected
+        || line.dataset.url !== page || threadOf(line) !== thread
+      ) return;
+      named = true;
+      title(preview.label, preview.context);
+    }).catch((failure: unknown) => {
+      if (!isAborted(failure)) reportError(failure, { operation: "chat.page-context-label" });
+    }).finally(() => {
+      if (request === controller) request = undefined;
+    });
+  }
+
+  function render(): void {
+    if (!line.isConnected) return;
+    const label = line.querySelector<HTMLElement>(LABEL);
+    const detail = line.querySelector<HTMLElement>(DETAIL);
+    if (!label || !detail) {
+      cancelPreview();
+      parts = undefined;
+      labelled = undefined;
+      return;
+    }
+    const replaced = parts?.label !== label || parts.detail !== detail;
+    if (replaced) parts = { detail, label };
+    const page = context.current();
+    const thread = threadOf(line);
+    const signature = JSON.stringify([page.page, thread]);
+    if (labelled !== signature || replaced) {
+      cancelPreview();
+      labelled = signature;
+      // The server names the page it draws the line on as it would answer
+      // when asked, so that name stands.
+      const at = line.dataset.url ?? "";
+      named = drawn && !!page.page && !!at && samePage(at, page.page, location.href);
+      drawn = false;
+      asked = false;
+    }
+    setAttributeIfChanged(line, "data-kind", page.kind);
+    setAttributeIfChanged(line, "title", sharingOff(line) ? OFF : page.page ? ON_PAGE : NO_PAGE);
+    setAttributeIfChanged(line, "data-url", page.page);
+    if (named) {
+      if (recheck && page.page && !request) {
+        recheck = false;
+        enrich(page.page, thread);
+      }
+      return;
+    }
+    // The page names itself when a swap brought it in; the route's name
+    // shows only while the server is asked for one.
+    if (!page.page) {
+      title(page.label, page.detail);
+      return;
+    }
+    if (nameFromPage(page.page) || asked) return;
+    // The address changes a moment before the page it names is swapped in,
+    // in the same task. Until the next frame the old page is what is on
+    // screen, so its name stays; by then the new page has named itself, or
+    // the line shows the route's name and asks the server.
+    asked = true;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (!line.isConnected || labelled !== signature || nameFromPage(page.page)) return;
+      title(page.label, page.detail);
+      enrich(page.page, thread);
+    });
+  }
+
+  // nameFromPage shows the name page gave itself when a swap brought it in,
+  // and reports whether it had one.
+  function nameFromPage(page: string): boolean {
+    const hint = hintFor(page);
+    if (!hint) return false;
+    cancelPreview();
+    named = true;
+    title(hint.label, hint.detail);
+    return true;
+  }
+
+  // save stores whether the chat shares its page, on its thread. A new chat
+  // has none yet: its first message starts the thread that way, and a switch
+  // moved before the chat adopted its thread is saved then, since it may have
+  // moved while that message was on its way.
+  function save(): void {
+    const chat = line.closest<HTMLElement>("[data-chat]");
+    const thread = chat?.dataset.selectedThread ?? "";
+    const url = line.dataset.sharingUrl;
+    if (!thread || !url) return;
+    const placeholder = chat?.dataset.threadPlaceholder ?? "";
+    void fetch(url.split(placeholder).join(encodeURIComponent(thread)), {
+      body: new URLSearchParams({ paused: String(sharingOff(line)) }),
+      method: "POST",
+    }).then((response) => {
+      if (!response.ok) throw new Error(`page sharing answered ${response.status}`);
+    }).catch((failure: unknown) => reportError(failure, { operation: "chat.page-sharing" }));
+  }
+  let adopted = threadOf(line);
+  // moved is whether the switch moved while the chat had no thread.
+  let moved = false;
+
+  line.addEventListener("change", (event) => {
+    const toggle = event.target;
+    if (!(toggle instanceof HTMLInputElement) || toggle.dataset.action !== "toggle-page-sharing") return;
+    setAttributeIfChanged(line, "data-paused", String(!toggle.checked));
+    render();
+    if (adopted) save();
+    else moved = true;
+  }, { signal });
+
+  // reach keeps the tab from running past the middle of Send, which is wider
+  // with its label than without, by giving the tab that inset.
+  const box = line.closest("[data-chat-composer]")?.querySelector<HTMLElement>("[data-slot=prompt-input]");
+  function reach(): void {
+    const send = box?.querySelector("[data-prompt-submit]")?.closest<HTMLElement>("[data-slot=button-surface]");
+    if (!box || !send || send.offsetWidth === 0) return;
+    const edge = box.getBoundingClientRect();
+    const button = send.getBoundingClientRect();
+    line.style.setProperty("--chat-send-mid", `${edge.right - (button.left + button.width / 2)}px`);
+  }
+  const sizes = new ResizeObserver(reach);
+  if (box) {
+    sizes.observe(box);
+    const send = box.querySelector("[data-prompt-submit]")?.closest("[data-slot=button-surface]");
+    if (send) sizes.observe(send);
+  }
+
+  const unsubscribe = context.subscribe((change) => {
+    if (change === "refresh") recheck = true;
+    render();
+  });
+  // A new chat adopting its thread saves the switch as it stands.
+  const adoption = new MutationObserver(() => {
+    const next = threadOf(line);
+    adopted = next;
+    if (next && moved) {
+      moved = false;
+      save();
+    }
+  });
+  // The line's inputs: the chat it belongs to, and its own children, which a
+  // swap or a stream can replace under a line that stays.
+  const observer = new MutationObserver(render);
+  observer.observe(line, { childList: true, subtree: true });
+  const chat = line.closest("[data-chat]");
+  if (chat) {
+    observer.observe(chat, { attributeFilter: ["data-selected-thread"] });
+    adoption.observe(chat, { attributeFilter: ["data-selected-thread"] });
+  }
+  signal.addEventListener("abort", () => {
+    adoption.disconnect();
+    sizes.disconnect();
+    unsubscribe();
+    observer.disconnect();
+    cancelPreview();
+  }, { once: true });
+  render();
+});
+
+// contextChanged draws every line again and asks for its label again, after
+// a chat changed.
+export function contextChanged(): void {
+  context.redraw("refresh");
+}
+
+document.addEventListener("codex:context-changed", contextChanged);
+
+// sharingOff reports whether line's chat has page sharing switched off.
+function sharingOff(line: HTMLElement): boolean {
+  return line.dataset.paused === "true";
+}
+
+// lineOf is the context line of form's composer, which stands just before the
+// form, outside it.
+function lineOf(form: HTMLFormElement): HTMLElement | null {
+  return form.closest("[data-chat-composer]")?.querySelector<HTMLElement>(SELECTOR) ?? null;
+}
+
+// pageSharingPaused reports whether form's chat sends its next message with
+// page sharing switched off.
+export function pageSharingPaused(form: HTMLFormElement): boolean {
+  const line = lineOf(form);
+  return line !== null && sharingOff(line);
+}
+
+// currentPageContext is the page form's chat sends with its next message, as
+// a link: the page its context line shows. Undefined on no page, and while
+// page sharing is off.
+export function currentPageContext(form: HTMLFormElement): { url: string; label: string; source: string } | undefined {
+  const line = lineOf(form);
+  if (!line || sharingOff(line)) return undefined;
+  context.redraw();
+  const page = context.current();
+  if (!page.page) return undefined;
+  const label = (line.querySelector(LABEL)?.textContent ?? "") + (line.querySelector(DETAIL)?.textContent ?? "");
+  return { label: label || "Current page", source: "automatic", url: page.href };
 }

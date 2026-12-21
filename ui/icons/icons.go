@@ -41,7 +41,10 @@ const (
 	BulletList Name = "bullet-list"
 	// Calendar is a calendar as a whole -- a link to one, a date further out -- as
 	// opposed to Date, a single date field.
-	Calendar        Name = "calendar"
+	Calendar Name = "calendar"
+	// Categories is the sidebar's Categories section, Gmail's inbox tabs, as
+	// its divider draws it in the collapsed column.
+	Categories      Name = "categories"
 	Chat            Name = "chat"
 	ChatNew         Name = "chat-new"
 	Checkbox        Name = "checkbox"
@@ -163,6 +166,10 @@ const (
 	// Minimize folds a window down to its title bar, drawn as the bar itself.
 	Minimize Name = "minimize"
 	More     Name = "more"
+	// MoreMailboxes is the sidebar's More section, the mailboxes past the
+	// first few, as its divider draws it in the collapsed column; More is a
+	// row's menu of actions.
+	MoreMailboxes Name = "more-mailboxes"
 	// Move files a conversation under a label, out of the inbox.
 	Move         Name = "move"
 	NewerPage    Name = "newer-page"
@@ -222,9 +229,14 @@ const (
 	Sent     Name = "sent"
 	Settings Name = "settings"
 	Show     Name = "show"
-	Skills   Name = "skills"
-	Slack    Name = "slack"
-	Sleep    Name = "sleep"
+	// SidebarCollapse and SidebarExpand are the docked sidebar's toggle in
+	// the user's two choices: expanded, it offers to collapse; collapsed, to
+	// expand.
+	SidebarCollapse Name = "sidebar-collapse"
+	SidebarExpand   Name = "sidebar-expand"
+	Skills          Name = "skills"
+	Slack           Name = "slack"
+	Sleep           Name = "sleep"
 	// Source is the raw markup or data behind something the user sees, as
 	// opposed to CodeEditor, the place code is written.
 	Source      Name = "source"
@@ -301,6 +313,7 @@ var glyphs = map[Name]string{
 	Bold:             "bold",
 	BulletList:       "list",
 	Calendar:         "calendar-days",
+	Categories:       "layout-grid",
 	Chat:             "message-square-text",
 	ChatNew:          "message-square-plus",
 	Checkbox:         "square-check",
@@ -370,6 +383,7 @@ var glyphs = map[Name]string{
 	Message:          "message-square",
 	Minimize:         "rectangle-horizontal",
 	More:             "ellipsis-vertical",
+	MoreMailboxes:    "ellipsis",
 	Move:             "folder-input",
 	NewerPage:        "chevron-left",
 	NewEvent:         "calendar-plus",
@@ -411,6 +425,8 @@ var glyphs = map[Name]string{
 	Sent:             "send",
 	Settings:         "settings",
 	Show:             "eye",
+	SidebarCollapse:  "panel-left-close",
+	SidebarExpand:    "panel-left-open",
 	Skills:           "sparkles",
 	Slack:            "slack",
 	Sleep:            "moon",
@@ -466,6 +482,7 @@ var All = []Name{
 	Bold,
 	BulletList,
 	Calendar,
+	Categories,
 	Chat,
 	ChatNew,
 	Checkbox,
@@ -535,6 +552,7 @@ var All = []Name{
 	Message,
 	Minimize,
 	More,
+	MoreMailboxes,
 	Move,
 	NewerPage,
 	NewEvent,
@@ -576,6 +594,8 @@ var All = []Name{
 	Sent,
 	Settings,
 	Show,
+	SidebarCollapse,
+	SidebarExpand,
 	Skills,
 	Slack,
 	Sleep,

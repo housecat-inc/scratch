@@ -1,5 +1,4 @@
-import "../dom/template_events";
-import "../dom/htmx_actions";
+import "../dom/client_actions";
 import "../dom/template_scripts/url";
 import "../dom/template_scripts/toast";
 // The entry point for ui.js, the bundles' ui entry: the one script a layout
@@ -27,8 +26,6 @@ import "../dom/chatpanel";
 import "../dom/shellswitch";
 import "../components/button/button_state";
 import "../dom/request";
-// scrollmemory comes after collection: a full load's restore marks the row
-// the user was on through window.HousecatCollection as it is imported.
 import "../components/bottomfade/bottomfade";
 import "../components/codex/delete";
 import "../components/codex/links";
@@ -38,7 +35,6 @@ import "../components/codex/outgoing_links";
 import "../dom/crossing";
 import "../components/drawer/drawer";
 import "../components/drawer/sheet";
-import "../components/chatcomposer/attachments";
 import "../components/chatcomposer/links";
 import "../components/popover/popover";
 import "../components/promptinput/promptinput";

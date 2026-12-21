@@ -64,6 +64,15 @@ export class SchemaMismatch extends Data.TaggedError("SchemaMismatch")<{
   readonly message: string;
 }> {}
 
+// TrustedTypesViolation is a write the page's Trusted Types policy blocks, or
+// would block while it is sent report-only (housecat-inc/issues#723): a raw
+// string reaching an HTML or script sink, or a policy the CSP does not name.
+// Its message names the sink or the policy and where the write was, never
+// what was written.
+export class TrustedTypesViolation extends Data.TaggedError("TrustedTypesViolation")<{
+  readonly message: string;
+}> {}
+
 // UnexpectedFailure is any other throw, which the plain functions report.
 export class UnexpectedFailure extends Data.TaggedError("UnexpectedFailure")<{ readonly cause: unknown }> {}
 
