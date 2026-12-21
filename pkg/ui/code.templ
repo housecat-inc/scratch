@@ -121,7 +121,7 @@ templ CommitsPage(p CommitsProps) {
 		} else if len(p.Commits) == 0 {
 			<div class="mail-empty">No commits ahead of { p.Repo.Base }.</div>
 		} else {
-			<div class="mail-list">
+			@uikit.List("Changes") {
 				for _, c := range p.Commits {
 					@uikit.ListRow(uikit.ListRowProps{
 						Href:    fmt.Sprintf("/code/%s/commits/%s", p.Repo.Slug(), c.SHA),
@@ -132,7 +132,7 @@ templ CommitsPage(p CommitsProps) {
 						When:    c.Date.Format("2006-01-02 15:04"),
 					})
 				}
-			</div>
+			}
 		}
 	}
 }
@@ -210,13 +210,13 @@ templ CommentListPage(p CommentListProps) {
 		} else if len(p.Files) == 0 {
 			<div class="mail-empty">No comments yet.</div>
 		} else {
-			<div class="mail-list">
+			@uikit.List("Changes") {
 				for _, f := range p.Files {
 					for _, c := range f.Comments {
 						@CommentCardItem(CommentItemProps{Anchor: c.Anchor(), Comment: c, Slug: f.Slug, View: "list"})
 					}
 				}
-			</div>
+			}
 		}
 	}
 }

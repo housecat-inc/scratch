@@ -73,11 +73,11 @@
       document.querySelectorAll("[data-trash-form].confirming").forEach((other) => {
         if (other !== form) {
           other.classList.remove("confirming");
-          other.closest(".gm-row-actions, .mail-reader-actions")?.classList.remove("confirming-trash");
+          other.closest(".list-row-actions, .mail-reader-actions")?.classList.remove("confirming-trash");
         }
       });
       form.classList.add("confirming");
-      form.closest(".gm-row-actions, .mail-reader-actions")?.classList.add("confirming-trash");
+      form.closest(".list-row-actions, .mail-reader-actions")?.classList.add("confirming-trash");
       form.querySelector("[data-trash-submit]")?.focus();
       return;
     }
@@ -88,7 +88,7 @@
       event.stopPropagation();
       const form = cancel.closest("[data-trash-form]");
       form?.classList.remove("confirming");
-      form?.closest(".gm-row-actions, .mail-reader-actions")?.classList.remove("confirming-trash");
+      form?.closest(".list-row-actions, .mail-reader-actions")?.classList.remove("confirming-trash");
     }
   });
 

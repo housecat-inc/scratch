@@ -46,6 +46,8 @@ import "../dom/housecat";
 import "../dom/request_alert";
 import "../dom/htmx_sse_swap";
 import "../components/collapsible/collapsible";
+import "../uikit/mail_navigation";
+import "../components/collection/collection";
 
 import "../dom/template_scripts";
 

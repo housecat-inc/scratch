@@ -17,10 +17,10 @@ func TestScheduleBrowser(t *testing.T) {
 
 		h.ElementAbsent("[data-id=heartbeat] .gm-row-kind-icon")
 		h.ElementVisible("[data-id=heartbeat] .gm-star")
-		h.ElementTextContains("[data-id=heartbeat] .gm-row-label", "Scheduled")
-		h.ElementTextContains("[data-id=heartbeat] .gm-row-labels", "Active")
-		h.ElementTextContains("[data-id=heartbeat] .gm-row-subject-text", "0 * * * * *")
-		h.ElementTextContains("[data-id=heartbeat] .gm-row-what", "heartbeat")
+		h.ElementTextContains("[data-id=heartbeat] [data-slot=list-row-label]", "Scheduled")
+		h.ElementTextContains("[data-id=heartbeat] [data-slot=mail-row-main]", "Active")
+		h.ElementTextContains("[data-id=heartbeat] [data-slot=list-row-subject]", "0 * * * * *")
+		h.ElementTextContains("[data-id=heartbeat] [data-slot=list-row-title]", "heartbeat")
 		h.ElementVisible("[data-schedule-btn=pause]")
 	})
 
@@ -34,7 +34,7 @@ func TestScheduleBrowser(t *testing.T) {
 		h.Load("/inbox/workflows")
 		h.Hover("[data-id=heartbeat]")
 
-		h.ElementTextContains("[data-id=heartbeat] .gm-row-labels", "Paused")
+		h.ElementTextContains("[data-id=heartbeat] [data-slot=mail-row-main]", "Paused")
 		h.ElementVisible("[data-schedule-btn=resume]")
 	})
 
@@ -45,10 +45,10 @@ func TestScheduleBrowser(t *testing.T) {
 		h.SeedSchedule()
 		h.SeedScheduleRuns(12)
 		h.Load("/inbox/workflows")
-		h.Click("[data-id=heartbeat] .gm-row-link")
+		h.Click("[data-id=heartbeat] [data-slot=mail-row-link]")
 
-		h.ElementTextContains(".mail-reader-title h1", "heartbeat")
-		h.ElementTextContains(".mail-reader-labels", "Scheduled")
+		h.ElementTextContains("[data-slot=reader-title]", "heartbeat")
+		h.ElementTextContains("[data-slot=reader-labels]", "Scheduled")
 		h.ElementTextContains("#wf-body", "Execution")
 		h.ElementTextContains("#wf-body", "beat at")
 		r.Eventually(func() bool {

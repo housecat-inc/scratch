@@ -794,7 +794,7 @@ pkg/todo/web_browser_test.go
 
 pkg/ui/scratch_landing_test.go
   ScratchLanding
-    draws the hero on the mint drift
+    draws the hero on the drifting backdrop
     links to the repository
     loads the landing script
     never loads the app's script bundle

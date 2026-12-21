@@ -1,13 +1,10 @@
 package uikit
 
-import (
-	"strings"
-
-	"github.com/a-h/templ"
-)
+import "github.com/a-h/templ"
 
 type ListRowProps struct {
-	Actions     templ.Component
+	Actions templ.Component
+	// Archived and Done dim the row; Done also strikes its title through.
 	Archived    bool
 	Class       string
 	Done        bool
@@ -24,18 +21,12 @@ type ListRowProps struct {
 }
 
 func listRowClass(p ListRowProps) string {
-	classes := []string{"gm-row"}
-	if p.Archived {
-		classes = append(classes, "archived")
-	}
-	if p.Class != "" {
-		classes = append(classes, p.Class)
+	class := p.Class
+	if p.Archived || p.Done {
+		class += " [&_[data-slot=mail-row-summary]]:opacity-60"
 	}
 	if p.Done {
-		classes = append(classes, "done")
+		class += " [&_[data-slot=list-row-title]]:line-through"
 	}
-	if p.PrimaryMeta != nil {
-		classes = append(classes, "has-primary-meta")
-	}
-	return strings.Join(classes, " ")
+	return class
 }

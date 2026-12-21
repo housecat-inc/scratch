@@ -429,8 +429,7 @@ textarea {
   color: #111827;
 }
 
-.mail-mainbar,
-.mail-reader-head {
+.mail-mainbar {
   align-items: center;
   border-bottom: 1px solid #e5e7eb;
   display: flex;
@@ -440,12 +439,7 @@ textarea {
   padding: 0 0.9rem;
 }
 
-.mail-reader-head {
-  height: 4rem;
-}
-
-.mail-mainbar h1,
-.mail-reader-title h1 {
+.mail-mainbar h1 {
   color: #111827;
   font-size: 1rem;
   font-weight: 700;
@@ -460,7 +454,6 @@ textarea {
 }
 
 .mail-mainbar span,
-.mail-reader-title p,
 .mail-muted {
   color: #64748b;
   font-size: 0.82rem;
@@ -491,61 +484,6 @@ textarea {
   color: #111827;
 }
 
-.mail-list {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-
-.gm-row {
-	align-items: center;
-	background: #fff;
-	border-bottom: 1px solid #eef2f7;
-	cursor: pointer;
-	display: grid;
-	font-size: 0.9rem;
-	gap: 0.45rem;
-	grid-template-columns: 2rem minmax(0, 1fr);
-	height: 2.75rem;
-	padding: 0 0.8rem 0 0.55rem;
-	position: relative;
-}
-
-.gm-row.has-primary-meta {
-	grid-template-columns: 2rem 1.55rem minmax(0, 1fr);
-}
-
-.gm-row:hover {
-  box-shadow: inset 0 0 0 1px #e5e7eb, 0 1px 2px rgb(15 23 42 / 0.08);
-  z-index: 1;
-}
-
-.gm-row.done .gm-row-subject-text,
-.gm-row.done .gm-row-what {
-	color: #94a3b8;
-	text-decoration: line-through;
-}
-
-.gm-row.archived {
-  opacity: 0.72;
-}
-
-.gm-row-link {
-	align-items: center;
-	color: inherit;
-	display: grid;
-	gap: 0.45rem;
-	grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) 4.7rem;
-	min-width: 0;
-	text-decoration: none;
-}
-
-.gm-row-primary-spacer {
-	display: inline-flex;
-	height: 2rem;
-	width: 2rem;
-}
-
 .gm-row-kind-icon {
 	align-items: center;
 	color: #64748b;
@@ -555,93 +493,6 @@ textarea {
 	width: 1.55rem;
 }
 
-.gm-row-subject,
-.gm-row-what {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.gm-row-subject {
-	align-items: center;
-	display: inline-flex;
-}
-
-.gm-row-labels {
-	align-items: center;
-	display: flex;
-	flex: 0 0 auto;
-	gap: 0.3rem;
-	margin-right: 0.45rem;
-}
-
-.gm-row-label,
-.mail-reader-label {
-  background: #f8fafc;
-  border: 1px solid #d8dee9;
-  border-radius: 999px;
-  color: #475569;
-  display: inline-flex;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1;
-  padding: 0.18rem 0.42rem;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.gm-row-what {
-	color: #111827;
-	font-weight: 650;
-}
-
-.gm-row-subject,
-.gm-row-date {
-	color: #64748b;
-}
-
-.gm-row-subject-text {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.gm-row-date {
-	font-size: 0.78rem;
-	text-align: right;
-}
-
-.gm-row-actions {
-  align-items: center;
-  background: #fff;
-  display: inline-flex;
-  gap: 0.1rem;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.gm-row-actions-right {
-  box-shadow: -12px 0 14px #fff;
-  padding-left: 0.4rem;
-  position: absolute;
-  right: 0.55rem;
-}
-
-.gm-row:hover .gm-row-actions {
-  opacity: 1;
-  pointer-events: auto;
-}
-.gm-row-actions-inline {
-  background: transparent;
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.gm-row:hover .gm-row-date {
-  opacity: 0;
-}
 
 .gm-row-action,
 .gm-star,
@@ -659,7 +510,6 @@ textarea {
   width: 2rem;
 }
 
-.gm-row form,
 .mail-reader-actions form {
   display: inline-flex;
   margin: 0;
@@ -683,7 +533,7 @@ textarea {
   display: none;
 }
 
-.gm-row-actions.confirming-trash > :not(.mail-trash-form),
+.list-row-actions.confirming-trash > :not(.mail-trash-form),
 .mail-reader-actions.confirming-trash > :not(.mail-trash-form) {
   display: none;
 }
@@ -762,29 +612,6 @@ textarea {
   display: flex;
   flex: 1;
   justify-content: center;
-}
-
-.mail-reader-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.mail-reader-title h1,
-.mail-reader-title p {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mail-reader-title p {
-  margin: 0.18rem 0 0;
-}
-
-.mail-reader-labels {
-  align-items: center;
-  display: inline-flex;
-  flex: 0 0 auto;
-  gap: 0.45rem;
 }
 
 .mail-reader-actions {
@@ -909,21 +736,5 @@ textarea {
 
   .mail-create-select {
     max-width: 7rem;
-  }
-
-  .gm-row {
-    height: 4.2rem;
-  }
-
-  .gm-row-link {
-    grid-template-columns: minmax(5rem, 40%) minmax(0, 1fr);
-  }
-
-  .gm-row-date {
-    display: none;
-  }
-
-  .gm-row-actions-right {
-    right: 0.4rem;
   }
 }
