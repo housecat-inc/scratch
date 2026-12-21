@@ -5,4 +5,3 @@
 // before it builds the bundles, which import it.
 package schemas
 
-//go:generate sh -c "go run ../cmd/browserschemas | vp env exec node ../tools/print_schemas.ts ui/cmd/browserschemas > schemas.gen.ts.tmp && mv schemas.gen.ts.tmp schemas.gen.ts"

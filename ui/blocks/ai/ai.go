@@ -5,6 +5,4 @@
 // checkout. It builds locally only because the generated file is already on
 // disk.
 //
-//go:generate templ generate
-//go:generate go run github.com/housecat-inc/scratch/ui/cmd/hxstamp
 package ai

@@ -22,3 +22,4 @@ dom/*_policy_test.go
 assets/assets.go
 assets/assets_test.go
 icons/icons_test.go
+utils/squircle_upstream_test.go

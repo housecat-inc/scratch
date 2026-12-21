@@ -28,6 +28,10 @@ while read -r glob; do
 done < ui/SKIP
 find "$up" -name '*_browser_test.go' -delete
 grep -rlE 'housecat-inc/(app|testkit|tabletest)"|housecat-inc/(app|testkit|tabletest)/|housecat-inc/ui/uitest' --include='*_test.go' "$up" | xargs -r rm
+# housecat runs its generators from its own build, some through its own tools;
+# here ui/utils/generate.go (patched) generates all of ui/, so go generate ./...
+# runs nothing else under ui/.
+find "$up" -name '*.go' ! -path "$up/utils/generate.go" -exec sed -i '/^\/\/go:generate /d' {} +
 grep -rl 'github.com/housecat-inc/ui/' "$up" | xargs -r sed -i "s#github.com/housecat-inc/ui/#$module/ui/#g"
 
 excludes=()
