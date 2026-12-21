@@ -395,9 +395,9 @@ func Uninstall() error {
 	return sh.RunV("systemctl", "--user", "daemon-reload")
 }
 
-// ownPackages is every package but those synced from upstream into ui/
-// (scripts/sync-ui.sh), which follow housecat's conventions rather than this
-// repo's; ui/app is this repo's own.
+// ownPackages is every package but ui/'s snapshot of housecat's shared UI,
+// which follows housecat's conventions rather than this repo's; ui/app is this
+// repo's own.
 func ownPackages() ([]string, error) {
 	out, err := sh.Output("go", "list", "./...")
 	if err != nil {

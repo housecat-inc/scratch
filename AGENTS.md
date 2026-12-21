@@ -55,12 +55,7 @@ Run `go run ./cmd/checks ./pkg/<dir>` to check one package.
 
 ## Shared UI
 
-`ui/` is synced from housecat's `ui/` module rather than edited in place:
-
-- `scripts/sync-ui.sh <housecat checkout> [ref]` — copy housecat's `ui/`, rewrite its imports to this module, and reapply `ui/patches/*.patch`; `ui/UPSTREAM` records the commit
-- `ui/LOCAL` lists the paths under `ui/` this repo owns (`ui/app`, `ui/dist`, npm files); `ui/SKIP` lists upstream paths not copied
-- To change a synced file, edit it, then regenerate its patch as a diff against upstream at `ui/UPSTREAM`, so the next sync keeps the change
-- After a sync: `go run ./cmd/assets` rebuilds `ui/dist`; synced packages follow housecat's test conventions, so `mage check` and `docs/tests.txt` cover this repo's own code only
+`ui/` is a snapshot of housecat's shared `ui/` module; edit it in place. Its tests follow housecat's conventions, so `mage check` and `docs/tests.txt` cover the rest of the repo. `go run ./cmd/assets` rebuilds `ui/dist`.
 
 ## Build & codegen
 

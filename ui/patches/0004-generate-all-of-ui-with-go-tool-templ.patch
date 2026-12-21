@@ -1,9 +1,0 @@
---- a/ui/utils/generate.go
-+++ b/ui/utils/generate.go
-@@ -1,4 +1,4 @@
- package utils
- 
--//go:generate templ generate
--//go:generate go run github.com/housecat-inc/scratch/ui/cmd/hxstamp
-+//go:generate go tool templ generate -path ..
-+//go:generate go run github.com/housecat-inc/scratch/ui/cmd/hxstamp ..

@@ -7,7 +7,6 @@ import (
 	"go/token"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -28,7 +27,7 @@ func tree(root string) (map[string][]*Node, error) {
 			if path != root && slices.Contains(skipDirs, d.Name()) {
 				return filepath.SkipDir
 			}
-			if path != root && synced(path) {
+			if path == filepath.Join(root, "ui") {
 				return filepath.SkipDir
 			}
 			return nil
@@ -80,9 +79,4 @@ func writeNodes(b *strings.Builder, nodes []*Node, depth int) {
 		fmt.Fprintf(b, "%s%s\n", strings.Repeat("  ", depth), n.Name)
 		writeNodes(b, n.Children, depth+1)
 	}
-}
-
-func synced(dir string) bool {
-	_, err := os.Stat(filepath.Join(dir, "UPSTREAM"))
-	return err == nil
 }
