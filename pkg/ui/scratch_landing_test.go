@@ -18,7 +18,7 @@ func TestScratchLanding(t *testing.T) {
 		{name: "loads the landing script", count: 1, want: `/assets/landing.js?v=`},
 		{name: "never loads the app's script bundle", count: 0, want: `/assets/ui.js`},
 		{name: "opts the document out of the app shell's pinned body", count: 1, want: `<html lang="en" class="landing scroll-smooth">`},
-		{name: "draws the hero on the mint drift", count: 1, want: `class="absolute inset-0 -z-10 landing-mint"`},
+		{name: "draws the hero on the drifting backdrop", count: 1, want: `landing-drift-base`},
 		{name: "shows three steps each with an animated visual", count: 3, want: `data-slot="landing-visual"`},
 		{name: "offers the install command to copy", count: 1, want: scratchInstall},
 		{name: "links to the repository", count: 4, want: `href="` + scratchGitHub + `"`},

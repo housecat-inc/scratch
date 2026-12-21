@@ -1,5 +1,5 @@
 /* Styles for ui/landing, the marketing page kit: its type scale, the hero's
-   drifting backdrop, and the steps' underline. Everything else
+   drifting backdrop and the steps' underline. Everything else
    in the kit is Tailwind utilities in the templates. Dark mode is off. */
 
 @font-face {
@@ -84,46 +84,18 @@ html.landing body {
   text-wrap: pretty;
 }
 
-/* The hero's backdrop (landing.Drift): a solid base, a warm and a cool layer
-   of glows on a background 3.5 times the layer's size that drift as their
-   position moves, and an accent glow that brightens once a cycle. A palette
-   class sets the colours. Nothing moves for reduced motion. */
+/* The hero's backdrop (landing.Hero): a solid base and a warm and a cool
+   layer of glows, on a background 3.5 times the layer's size, that drift as
+   their position moves. Nothing moves for reduced motion. */
 @layer components {
-  .landing-mint {
-    --drift-base: oklch(0.867 0.058 170.5);
+  .landing-drift-base {
     --drift-warm-1: oklch(0.838 0.11 161);
     --drift-warm-2: oklch(0.844 0.091 154.8);
     --drift-warm-3: oklch(0.843 0.091 166.1);
     --drift-cool-1: oklch(0.829 0.043 220.1);
     --drift-cool-2: oklch(0.829 0.045 203.2);
     --drift-cool-3: oklch(0.834 0.034 229.3);
-    --drift-accent: oklch(0.89 0.071 95.7);
-  }
-
-  .landing-sea {
-    --drift-base: oklch(0.89 0.03 186.9);
-    --drift-warm-1: oklch(0.892 0.068 172.1);
-    --drift-warm-2: oklch(0.887 0.05 204.7);
-    --drift-warm-3: oklch(0.926 0.069 95.7);
-    --drift-cool-1: oklch(0.877 0.043 220);
-    --drift-cool-2: oklch(0.888 0.046 186.4);
-    --drift-cool-3: oklch(0.847 0.038 276.6);
-    --drift-accent: oklch(0.926 0.069 95.7);
-  }
-
-  .landing-violet {
-    --drift-base: oklch(0.88 0.035 290);
-    --drift-warm-1: oklch(0.86 0.07 320);
-    --drift-warm-2: oklch(0.87 0.06 280);
-    --drift-warm-3: oklch(0.9 0.06 20);
-    --drift-cool-1: oklch(0.86 0.05 250);
-    --drift-cool-2: oklch(0.87 0.05 300);
-    --drift-cool-3: oklch(0.85 0.04 230);
-    --drift-accent: oklch(0.92 0.06 80);
-  }
-
-  .landing-drift-base {
-    background: var(--drift-base);
+    background: oklch(0.867 0.058 170.5);
   }
 
   .landing-drift-warm {
@@ -144,30 +116,17 @@ html.landing body {
     background-size: 350% 350%;
   }
 
-  .landing-drift-accent {
-    animation:
-      landing-drift-accent 14s ease-in-out infinite,
-      landing-fade-accent 16s ease-in-out infinite;
-    background: radial-gradient(ellipse 50% 45% at 50% 50%, var(--drift-accent) 0%, transparent 65%);
-    background-size: 300% 300%;
-    opacity: 0;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .landing-drift-warm,
     .landing-drift-cool {
       animation: none;
     }
-
-    .landing-drift-accent {
-      animation: none;
-      opacity: 0;
-    }
   }
 
   /* A step title's underline, filled to --fill (0 to 1) as its step runs. */
   .landing-fill {
-    background: linear-gradient(var(--landing-fill-color, color-mix(in oklch, var(--primary) 42%, transparent)), var(--landing-fill-color, color-mix(in oklch, var(--primary) 42%, transparent))) no-repeat 0 100% / calc(var(--fill, 1) * 100%) 0.16em;
+    --landing-fill-color: color-mix(in oklch, var(--primary) 42%, transparent);
+    background: linear-gradient(var(--landing-fill-color), var(--landing-fill-color)) no-repeat 0 100% / calc(var(--fill, 1) * 100%) 0.16em;
     box-decoration-break: clone;
     padding-bottom: 0.08em;
   }
@@ -183,14 +142,4 @@ html.landing body {
   0%, 100% { background-position: 100% 80%; }
   33% { background-position: 20% 30%; }
   66% { background-position: 70% 20%; }
-}
-
-@keyframes landing-drift-accent {
-  0%, 100% { background-position: 80% 30%; }
-  50% { background-position: 20% 70%; }
-}
-
-@keyframes landing-fade-accent {
-  0%, 40%, 60%, 100% { opacity: 0; }
-  50% { opacity: 0.6; }
 }

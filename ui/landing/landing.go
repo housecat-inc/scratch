@@ -15,15 +15,6 @@ import (
 	"github.com/housecat-inc/scratch/ui/app"
 )
 
-// Palette colours a hero's drifting backdrop.
-type Palette string
-
-const (
-	Mint   Palette = "landing-mint"
-	Sea    Palette = "landing-sea"
-	Violet Palette = "landing-violet"
-)
-
 // Link is a labelled href, for the navbar, the footer and calls to action.
 type Link struct {
 	Href  string
@@ -36,7 +27,7 @@ func Asset(name string) string {
 }
 
 // Delay is a style setting a visual part's --d, its delay in milliseconds once
-// the visual plays: the stagger in an animated visual's choreography.
+// the visual plays: its place in the Visual's choreography.
 func Delay(ms int) templ.SafeCSS {
 	return templ.SafeCSS("--d: " + strconv.Itoa(ms) + "ms")
 }

@@ -29,7 +29,6 @@ templ ScratchLanding() {
 				Art:     landing.CatCursor(),
 				Detail:  "The database, design system, agent chat and tests come wired up, so Claude Code and Codex ship your first feature from the first prompt.",
 				Lead:    "A Go starter for apps you build with agents.",
-				Palette: landing.Mint,
 				Title:   "Start from scratch",
 			}) {
 				@landing.Demo("demo") {
@@ -92,7 +91,7 @@ templ scratchHeroActions() {
 // The Set up visual: the install command types out, then the setup page's
 // checks tick off one by one, and the app's address appears.
 templ scratchSetupVisual() {
-	@landing.Visual(landing.VisualProps{Duration: 3400, Height: 264}) {
+	@landing.Visual() {
 		<div class="flex h-full flex-col bg-[oklch(0.22_0.02_200)] font-mono text-[12.5px] leading-6 text-[oklch(0.92_0.02_190)]">
 			<div class="flex gap-1.5 px-4 py-3">
 				<span class="size-2.5 rounded-full bg-white/20"></span>
@@ -122,7 +121,7 @@ templ setupCheck(delay int, text string) {
 // list's rows one by one and the chat from the right; a request goes into the
 // chat, the agent answers, and the page it built joins the nav.
 templ scratchBuildVisual() {
-	@landing.Visual(landing.VisualProps{Duration: 3600, Height: 300}) {
+	@landing.Visual() {
 		<div class="flex h-full text-[12px]">
 			<div class={ "flex w-[104px] shrink-0 flex-col gap-1 border-r border-[oklch(0.93_0.005_200)] bg-[oklch(0.975_0.005_190)] p-3", landing.SlideFromLeft } style={ landing.Delay(100) }>
 				<div class="mb-2 font-['Concourse_8'] text-[15px] text-[oklch(0.5_0.09_185)]">scratch</div>
@@ -158,7 +157,7 @@ templ buildRow(delay int, title, when string) {
 // The Review visual: the diff's lines come in, a review comment pops up on a
 // line, the agent's reply follows, and the thread resolves.
 templ scratchReviewVisual() {
-	@landing.Visual(landing.VisualProps{Duration: 3300, Height: 318}) {
+	@landing.Visual() {
 		<div class="flex h-full flex-col text-[12px]">
 			<div class="flex items-center justify-between border-b border-[oklch(0.93_0.005_200)] bg-[oklch(0.975_0.005_190)] px-4 py-2.5">
 				<span class="font-mono font-medium">pkg/reports/web.go</span>

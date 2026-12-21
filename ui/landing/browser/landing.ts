@@ -60,16 +60,28 @@ const steps = (root: HTMLElement) => {
   paint();
 };
 
+// length is how long an element's choreography runs, in milliseconds: the
+// latest end of any transition in it.
+const ms = (t: string) => t.split(",").map((v) => parseFloat(v) * (v.trim().endsWith("ms") ? 1 : 1000));
+const length = (root: HTMLElement) =>
+  Math.max(
+    0,
+    ...[...root.querySelectorAll<HTMLElement>("*")].map((el) => {
+      const s = getComputedStyle(el);
+      const delays = ms(s.transitionDelay);
+      return Math.max(...ms(s.transitionDuration).map((d, i) => d + (delays[i] ?? delays[0])));
+    }),
+  );
+
 // A visual (landing.Visual) plays while it is on screen and its step is shown:
 // data-play goes "start" (its start frame, with no transitions), then "run"
 // (its parts transition to the end frame, each after its --d), then data-done
-// once its data-duration has passed, which shows the replay button. Inside
+// once the last transition has ended, which shows the replay button. Inside
 // pinned steps, leaving its step resets it, so coming back plays it again.
 const visual = (root: HTMLElement) => {
   if (reduced.matches) return;
   const holder = root.closest<HTMLElement>("[data-slot=landing-steps-visual]");
   const section = root.closest<HTMLElement>("[data-slot=landing-steps]");
-  const duration = Number(root.dataset.duration) || 2000;
   const shown = () => !holder || !section?.classList.contains("is-pinning") || holder.classList.contains("is-active");
   let onScreen = false;
   let playing = false;
@@ -91,7 +103,7 @@ const visual = (root: HTMLElement) => {
       played = true;
       timer = window.setTimeout(() => {
         root.dataset.done = "";
-      }, duration);
+      }, length(root));
     });
   };
   const update = () => {

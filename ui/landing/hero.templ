@@ -4,11 +4,10 @@ type HeroProps struct {
 	// Actions are the calls to action under the copy, as buttons.
 	Actions templ.Component
 	// Art sits beside the copy from md, and above it on a phone.
-	Art     templ.Component
-	Detail  string
-	Lead    string
-	Palette Palette
-	Title   string
+	Art    templ.Component
+	Detail string
+	Lead   string
+	Title  string
 }
 
 // Hero is a page's first section: a headline, its lead and detail, and the
@@ -16,7 +15,7 @@ type HeroProps struct {
 // a second row on the same backdrop, such as a Demo.
 templ Hero(p HeroProps) {
 	<section class="relative isolate overflow-hidden text-[oklch(0.2_0.03_200)]" data-slot="landing-hero">
-		@Drift(p.Palette)
+		@drift()
 		<div class="landing-wide grid items-center gap-8 py-[clamp(2.5rem,10svh,8rem)] text-center md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-10 md:text-left lg:gap-12">
 			<div class="min-w-0">
 				<h1 class="landing-hero-title">{ p.Title }</h1>
@@ -42,39 +41,27 @@ templ Hero(p HeroProps) {
 	</section>
 }
 
-// Drift is a hero's backdrop in a palette: a base, a warm and a cool layer of
-// glows that drift, and an accent that brightens once a cycle (landing.css).
-templ Drift(p Palette) {
-	<div class={ "absolute inset-0 -z-10", string(p) } aria-hidden="true">
-		<div class="landing-drift-base absolute inset-0"></div>
+// drift is a hero's backdrop: a base and two layers of glows that drift
+// (landing.css).
+templ drift() {
+	<div class="absolute inset-0 -z-10 landing-drift-base" aria-hidden="true">
 		<div class="landing-drift-warm absolute inset-0"></div>
 		<div class="landing-drift-cool absolute inset-0"></div>
-		<div class="landing-drift-accent absolute inset-0"></div>
 	</div>
 }
 
-// Demo is a product shot in a BrowserWindow at a hero's foot, at most as tall
-// as the screen below the navbar.
+// Demo is a product shot at a hero's foot, framed as a browser window, at most
+// as tall as the screen below the navbar.
 templ Demo(id string) {
 	<div id={ id } class="landing-wide scroll-mt-(--landing-nav-h) pb-(--landing-section-pad)">
-		<div class="mx-auto max-w-[min(64rem,calc((100svh-var(--landing-nav-h)-4rem)*16/9))]">
-			@BrowserWindow() {
-				{ children... }
-			}
+		<div class="mx-auto max-w-[min(64rem,calc((100svh-var(--landing-nav-h)-4rem)*16/9))] overflow-hidden squircle-2xl border border-[hsl(205,20%,86%)] bg-[hsl(205,20%,97%)] shadow-[0_30px_80px_-30px_oklch(0.2_0.05_190_/_0.45)] [&_img]:block [&_img]:h-auto [&_img]:w-full">
+			<div class="flex gap-2 px-4 py-3" aria-hidden="true">
+				for range 3 {
+					<span class="size-[0.7rem] rounded-full bg-[hsl(205,15%,80%)]"></span>
+				}
+			</div>
+			{ children... }
 		</div>
-	</div>
-}
-
-// BrowserWindow frames its children, a screenshot or a live demo, as a browser
-// window: three dots over the content, on a shadow.
-templ BrowserWindow() {
-	<div class="w-full overflow-hidden squircle-2xl border border-[hsl(205,20%,86%)] bg-[hsl(205,20%,97%)] shadow-[0_30px_80px_-30px_oklch(0.2_0.05_190_/_0.45)] [&_img]:block [&_img]:h-auto [&_img]:w-full">
-		<div class="flex gap-2 px-4 py-3" aria-hidden="true">
-			<span class="size-[0.7rem] rounded-full bg-[hsl(205,15%,80%)]"></span>
-			<span class="size-[0.7rem] rounded-full bg-[hsl(205,15%,80%)]"></span>
-			<span class="size-[0.7rem] rounded-full bg-[hsl(205,15%,80%)]"></span>
-		</div>
-		{ children... }
 	</div>
 }
 
