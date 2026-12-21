@@ -33,6 +33,8 @@ const (
 )
 
 const (
+	SizeXl      Size = "xl"
+	SizeLg      Size = "lg"
 	SizeDefault Size = "default"
 	SizeSm      Size = "sm"
 )
@@ -43,7 +45,7 @@ const (
 // Storybook builds its Button controls and contact sheet from Sizes and
 // Variants and holds its safelist to them.
 var (
-	sizes    = []Size{SizeDefault, SizeSm}
+	sizes    = []Size{SizeXl, SizeLg, SizeDefault, SizeSm}
 	variants = []Variant{VariantDefault, VariantDestructive, VariantLink, VariantOutline, VariantSecondary}
 )
 
@@ -443,7 +445,7 @@ func variantPaint(v Variant) string {
 // ui/css/button.css.
 func (b Props) sizeClasses() string {
 	return utils.TwMerge(
-		utils.IfElse(b.size() == SizeSm, "button-size-sm", "button-size-default"),
+		"button-size-"+string(b.size()),
 		"gap-[var(--button-gap)]",
 		utils.If(b.Multiline || b.size() != SizeSm, "squircle-amt-(--button-squircle-amt)"),
 		utils.IfElse(b.Multiline,
@@ -457,12 +459,12 @@ func (b Props) sizeClasses() string {
 }
 
 func (b Props) pillShape() bool {
-	if b.size() == SizeSm {
+	if b.size() != SizeDefault {
 		return true
 	}
 	for _, token := range strings.Fields(b.Class) {
 		utility := strings.TrimPrefix(strings.TrimSuffix(token[variantsEnd(token):], "!"), "!")
-		if utility == "button-size-sm" {
+		if utility == "button-size-sm" || utility == "button-size-lg" || utility == "button-size-xl" {
 			return true
 		}
 	}

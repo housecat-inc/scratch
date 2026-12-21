@@ -31,11 +31,11 @@ templ WorkflowsPage(p WorkflowsProps) {
 				if len(p.Runs) == 0 {
 					<div class="mail-empty">No workflow runs yet. Start one with + Flow.</div>
 				} else {
-					<div class="mail-list">
+					@uikit.List("Workflows") {
 						for _, run := range p.Runs {
 							@workflowRunRow(run)
 						}
-					</div>
+					}
 				}
 			}
 		</body>

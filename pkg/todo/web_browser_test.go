@@ -76,8 +76,8 @@ func TestWebBrowser(t *testing.T) {
 					h.Click(`[aria-label="New task"]`)
 				},
 				assert: func(h *webHarness) {
-					h.ElementTextContains(".mail-reader-title", "New task")
-					h.ElementTextContains(".mail-reader-labels", "Active")
+					h.ElementTextContains("[data-slot=reader-title]", "New task")
+					h.ElementTextContains("[data-slot=reader-labels]", "Active")
 					h.ElementAbsent("section.mail-card")
 				},
 				name: "creates a task",
@@ -89,7 +89,7 @@ func TestWebBrowser(t *testing.T) {
 					h.ElementTextContains(`[data-id="1"]`, "active one")
 					h.ElementVisible(`[data-id="1"] form[action="/tasks/1/done"] button`)
 					h.ElementVisible(`[data-id="1"] button[aria-label="Archive"]`)
-					h.ElementAbsent(".mail-reader-head")
+					h.ElementAbsent("[data-slot=gm-reader-head]")
 					h.ElementAbsent(`[data-id="2"]`)
 					h.ElementAbsent(`[data-id="3"]`)
 				},
@@ -103,11 +103,11 @@ func TestWebBrowser(t *testing.T) {
 			},
 			{
 				act: func(h *webHarness) {
-					h.Click(".gm-row-link")
+					h.Click("[data-slot=mail-row-link]")
 				},
 				assert: func(h *webHarness) {
-					h.ElementTextContains(".mail-reader-title", "open task")
-					h.ElementTextContains(".mail-reader-labels", "Active")
+					h.ElementTextContains("[data-slot=reader-title]", "open task")
+					h.ElementTextContains("[data-slot=reader-labels]", "Active")
 					h.ElementAbsent("section.mail-card")
 				},
 				name: "opens a task page from a row",
@@ -152,7 +152,7 @@ func TestWebBrowser(t *testing.T) {
 					h.ElementTextContains(`[data-id="3"]`, "archived one")
 					h.ElementVisible(`[data-id="3"] button[aria-label="Unarchive"]`)
 					h.ElementVisible(`[data-id="3"] button[aria-label="Delete"]`)
-					h.ElementAbsent(".mail-reader-head")
+					h.ElementAbsent("[data-slot=gm-reader-head]")
 				},
 				name: "lists all tasks with archived actions",
 				path: "/tasks",
@@ -192,10 +192,10 @@ func TestWebBrowser(t *testing.T) {
 		tests := []webCase{
 			{
 				act: func(h *webHarness) {
-					h.Click(`.mail-reader-head form[action="/tasks/1/done"] button`)
+					h.Click(`[data-slot=gm-reader-head] form[action="/tasks/1/done"] button`)
 				},
 				assert: func(h *webHarness) {
-					h.ElementTextContains(".mail-reader-labels", "Done")
+					h.ElementTextContains("[data-slot=reader-labels]", "Done")
 					h.taskEventually(1, func(task db.Task) bool { return task.Completed })
 				},
 				name: "toggles completion",
@@ -211,7 +211,7 @@ func TestWebBrowser(t *testing.T) {
 				},
 				assert: func(h *webHarness) {
 					h.taskEventually(1, func(task db.Task) bool { return task.Description == "Call customer" })
-					h.ElementTextContains(".mail-reader-title", "draft")
+					h.ElementTextContains("[data-slot=reader-title]", "draft")
 				},
 				name: "saves the description and keeps the title",
 				path: "/tasks/1",
@@ -244,7 +244,7 @@ func TestWebBrowser(t *testing.T) {
 			},
 			{
 				act: func(h *webHarness) {
-					h.Click(`[data-kind="chat"][data-id="1"] .gm-row-link`)
+					h.Click(`[data-kind="chat"][data-id="1"] [data-slot=mail-row-link]`)
 				},
 				assert: func(h *webHarness) {
 					h.pathEventuallyEquals("/chats")

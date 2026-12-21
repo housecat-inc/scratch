@@ -15,7 +15,7 @@ func TestInboxBrowser(t *testing.T) {
 			h.R.NoError(h.Chat.SetThreadState(archived, db.ThreadStateArchived))
 			h.Open("/inbox/chats")
 
-			h.ElementTextContains(".mail-list", "open chat")
+			h.ElementTextContains("[data-slot=mail-list]", "open chat")
 			h.ElementAbsent(`[data-kind="chat"][data-id="2"]`)
 			h.ElementTextContains(".mail-filter-tab.active", "Active")
 		})
@@ -51,7 +51,7 @@ func TestInboxBrowser(t *testing.T) {
 			h := newHarness(t)
 			h.SeedRailThread("from the row")
 			h.Open("/inbox/chats")
-			h.Click(`[data-kind="chat"][data-id="1"] .gm-row-link`)
+			h.Click(`[data-kind="chat"][data-id="1"] [data-slot=mail-row-link]`)
 
 			h.PathEventuallyEquals("/inbox/chats")
 			h.TextEventuallyContains(`#mail-chat-rail-content article[aria-label="You"]`, "from the row")
@@ -66,7 +66,7 @@ func TestInboxBrowser(t *testing.T) {
 			h.SeedTask("archived one", TaskArchived(true))
 			h.Open("/inbox/tasks?archived=active")
 
-			h.ElementTextContains(".mail-list", "active one")
+			h.ElementTextContains("[data-slot=mail-list]", "active one")
 			h.ElementAbsent(`[data-id="2"]`)
 			h.ElementAbsent(`[data-id="3"]`)
 		})
@@ -79,7 +79,7 @@ func TestInboxBrowser(t *testing.T) {
 			h.Click(".mail-save-btn")
 
 			h.TaskDescription(1, "Call customer before Friday")
-			h.ElementTextContains(".mail-reader-title", "draft")
+			h.ElementTextContains("[data-slot=reader-title]", "draft")
 		})
 	})
 }

@@ -1,35 +1,62 @@
 package uikit
 
+import hc "github.com/housecat-inc/scratch/ui/uikit"
+
+// List holds ListRows: housecat's mail list, which scrolls and moves between
+// its rows with the keyboard.
+templ List(label string) {
+	@hc.MailList(hc.MailListProps{Label: label}) {
+		{ children... }
+	}
+}
+
+// ListRow is one line of a List, drawn with housecat's mail row: the primary
+// control, the title, the labels and subject, and the date, with the actions
+// on hover, or in a swipe tray on a touch screen. The whole row links to Href.
 templ ListRow(p ListRowProps) {
-	<div class={ listRowClass(p) } data-kind={ p.Kind } data-id={ p.ID }>
-		if p.Primary != nil {
-			@p.Primary
-		} else {
-			<span class="gm-row-primary-spacer" aria-hidden="true"></span>
-		}
-		if p.PrimaryMeta != nil {
-			@p.PrimaryMeta
-		}
-		<a class="gm-row-link" href={ templ.SafeURL(p.Href) } { p.LinkAttrs... }>
-			<span class="gm-row-what">{ p.What }</span>
-			<span class="gm-row-subject">
-				if len(p.Labels) > 0 {
-					<span class="gm-row-labels">
-						for _, label := range p.Labels {
-							<span class="gm-row-label">{ label }</span>
-						}
+	@hc.MailRow(hc.MailRowProps{Attributes: templ.Attributes{"data-kind": p.Kind}, Class: listRowClass(p), ID: p.ID}) {
+		@hc.MailRowSummary() {
+			if p.Primary != nil || p.PrimaryMeta != nil {
+				<span class="-ms-1.5 flex flex-none items-center max-docked:hidden" data-slot="list-row-primary">
+					if p.Primary != nil {
+						@p.Primary
+					}
+					if p.PrimaryMeta != nil {
+						@p.PrimaryMeta
+					}
+				</span>
+			}
+			@hc.MailRowFrom() {
+				@hc.MailRowNames() {
+					@hc.MailRowLink(hc.MailRowLinkProps{Attributes: p.LinkAttrs, Href: p.Href}) {
+						<span class="text-foreground" data-slot="list-row-title">{ p.What }</span>
+					}
+				}
+			}
+			@hc.MailRowMain() {
+				for _, label := range p.Labels {
+					@Label(label, "me-1.5")
+				}
+				<span class="text-muted-foreground" data-slot="list-row-subject">{ p.Subject }</span>
+			}
+			if p.When != "" {
+				@hc.MailRowDate(hc.MailRowDateProps{}) {
+					{ p.When }
+				}
+			}
+			if p.Actions != nil {
+				@hc.MailRowActions() {
+					<span class="list-row-actions contents">
+						@p.Actions
 					</span>
 				}
-				<span class="gm-row-subject-text">{ p.Subject }</span>
-			</span>
-			if p.When != "" {
-				<span class="gm-row-date">{ p.When }</span>
 			}
-		</a>
-		if p.Actions != nil {
-			<div class="gm-row-actions gm-row-actions-right">
-				@p.Actions
-			</div>
 		}
-	</div>
+	}
+}
+
+// Label is a small chip naming a row's or a reader's state: Active, Done,
+// Scheduled. class adds spacing.
+templ Label(text, class string) {
+	<span class={ "inline-flex h-[18px] flex-none items-center rounded-[9px] bg-selected px-[7px] type-caption-100-heavy text-[11px] tracking-[0.02em] whitespace-nowrap text-primary", class } data-slot="list-row-label">{ text }</span>
 }

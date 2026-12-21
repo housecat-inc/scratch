@@ -1,0 +1,205 @@
+package ui
+
+import (
+	"github.com/housecat-inc/scratch/ui/components/button"
+	"github.com/housecat-inc/scratch/ui/landing"
+)
+
+const (
+	scratchGitHub  = "https://github.com/housecat-inc/scratch"
+	scratchInstall = "curl -fsSL https://raw.githubusercontent.com/housecat-inc/scratch/main/install.sh | sh"
+)
+
+// ScratchLanding is scratch's own landing page, at /scratch, built from the
+// landing kit.
+templ ScratchLanding() {
+	@landing.Page(landing.PageProps{
+		Description: "A Go starter for apps you build with agents: the database, design system, agent chat and tests come wired up.",
+		Title:       "scratch · Start from scratch",
+	}) {
+		@landing.Nav(landing.NavProps{
+			Brand:     "scratch",
+			BrandHref: "/scratch",
+			CTA:       landing.Link{Href: "#install", Label: "Get started"},
+			Links:     []landing.Link{{Href: "#how", Label: "How it works"}, {Href: "#features", Label: "Features"}, {Href: scratchGitHub, Label: "GitHub"}},
+		})
+		<main>
+			@landing.Hero(landing.HeroProps{
+				Actions: scratchHeroActions(),
+				Art:     landing.CatCursor(),
+				Detail:  "The database, design system, agent chat and tests come wired up, so Claude Code and Codex ship your first feature from the first prompt.",
+				Lead:    "A Go starter for apps you build with agents.",
+				Title:   "Start from scratch",
+			}) {
+				@landing.Demo("demo") {
+					<img src={ landing.Asset("img/landing/app-demo.webp") } width="2880" height="1620" alt="An app built on scratch: a mailbox in the list, a thread open, and the agent chat beside it" loading="lazy"/>
+				}
+			}
+			@landing.Steps(landing.StepsProps{
+				ID:           "how",
+				Illustration: "img/landing/cat-playing-with-mouse-wide-black.avif",
+				Label:        "How scratch works",
+				Steps: []landing.Step{
+					{Key: "setup", Title: "Set up", Description: "One command installs scratch. Its setup page walks you through installing Claude Code, turning off interactive defaults and connecting your subscription.", Visual: scratchSetupVisual()},
+					{Key: "build", Title: "Build", Description: "Ask the agent for a feature. It builds in the three-panel app, navigation, list and chat, with the database, migrations and design system already in place.", Visual: scratchBuildVisual()},
+					{Key: "review", Title: "Review", Description: "Read the diff and leave comments in scratch's code review. The agent answers them, and the tests say it works.", Visual: scratchReviewVisual()},
+				},
+			})
+			@landing.Section(landing.SectionProps{
+				ID:    "features",
+				Lead:  "Everything an agent needs to build a real app, and nothing it has to invent.",
+				Title: "Batteries included",
+			}) {
+				@landing.Features([]landing.Feature{
+					{Title: "SQLite and migrations", Description: "Queries with sqlc and migrations with goose, in a schema the agent can read."},
+					{Title: "Housecat's design system", Description: "templ components, Tailwind and htmx from Housecat's app, with the three-panel shell for desktop and phone."},
+					{Title: "Agent chat in the app", Description: "Claude Code and Codex in a chat rail beside your pages, with attachments and a page inspector."},
+					{Title: "UI, API and CLI", Description: "Server-rendered pages, a REST API described by OpenAPI, and a command line, from one Go binary."},
+					{Title: "Tests that read like a spec", Description: "Table-driven Go tests and headless browser tests, with the tree of test names committed for review."},
+					{Title: "Code review", Description: "Comment on the agent's diffs in the app, and it picks the comments up on its next turn."},
+				})
+			}
+			@landing.CTA(landing.CTAProps{
+				ID:    "install",
+				Lead:  "Install it on a Linux VM, then open its setup page.",
+				Title: "Start from scratch",
+			}) {
+				@landing.Command(scratchInstall)
+				@button.Button(button.Props{Size: button.SizeLg, Class: "[--button-bg:transparent] [--button-bg-hover:rgb(255_255_255/0.12)] [--button-border:rgb(255_255_255/0.5)] [--button-border-width:1px] [--button-fg:white] [--button-shadow:none]", Href: scratchGitHub, Variant: button.VariantOutline}) {
+					Read the README
+				}
+			}
+		</main>
+		@landing.Footer(landing.FooterProps{
+			Brand:   "scratch",
+			Links:   []landing.Link{{Href: scratchGitHub, Label: "GitHub"}, {Href: "https://housecat.com", Label: "Housecat"}},
+			Note:    "A Housecat project",
+			Picture: "img/landing/cat-sleeping-on-keyboard.avif",
+		})
+	}
+}
+
+templ scratchHeroActions() {
+	@button.Button(button.Props{Class: "xl:button-size-xl max-sm:w-full", Href: "#install", Size: button.SizeLg}) {
+		Get started
+	}
+	@button.Button(button.Props{Class: "xl:button-size-xl max-sm:w-full", Href: scratchGitHub, Size: button.SizeLg, Variant: button.VariantOutline}) {
+		View on GitHub
+	}
+}
+
+// The Set up visual: the install command types out, then the setup page's
+// checks tick off one by one, and the app's address appears.
+templ scratchSetupVisual() {
+	@landing.Visual() {
+		<div class="flex h-full flex-col bg-[oklch(0.22_0.02_200)] font-mono text-[12.5px] leading-6 text-[oklch(0.92_0.02_190)]">
+			<div class="flex gap-1.5 px-4 py-3">
+				<span class="size-2.5 rounded-full bg-white/20"></span>
+				<span class="size-2.5 rounded-full bg-white/20"></span>
+				<span class="size-2.5 rounded-full bg-white/20"></span>
+			</div>
+			<div class="flex flex-col gap-1 px-5">
+				<div class={ "whitespace-nowrap", landing.Type } style={ landing.Delay(150) }><span class="text-[oklch(0.8_0.12_170)]">$</span> curl -fsSL …/scratch/install.sh | sh</div>
+				@setupCheck(1500, "scratch installed")
+				@setupCheck(1850, "Claude Code installed")
+				@setupCheck(2200, "Interactive defaults off")
+				@setupCheck(2550, "Subscription connected")
+				<div class={ "mt-3 inline-flex w-fit items-center gap-2 rounded-md bg-[oklch(0.8_0.12_170_/_0.16)] px-2.5 py-1 text-[oklch(0.85_0.12_170)]", landing.Pop } style={ landing.Delay(2950) }>→ http://localhost:8888</div>
+			</div>
+		</div>
+	}
+}
+
+templ setupCheck(delay int, text string) {
+	<div class={ "flex items-center gap-2", landing.FadeUp } style={ landing.Delay(delay) }>
+		<span class="text-[oklch(0.8_0.12_170)]">✓</span>
+		<span>{ text }</span>
+	</div>
+}
+
+// The Build visual: the three-panel app assembles, the nav from the left, the
+// list's rows one by one and the chat from the right; a request goes into the
+// chat, the agent answers, and the page it built joins the nav.
+templ scratchBuildVisual() {
+	@landing.Visual() {
+		<div class="flex h-full text-[12px]">
+			<div class={ "flex w-[104px] shrink-0 flex-col gap-1 border-r border-[oklch(0.93_0.005_200)] bg-[oklch(0.975_0.005_190)] p-3", landing.SlideFromLeft } style={ landing.Delay(100) }>
+				<div class="mb-2 font-['Concourse_8'] text-[15px] text-[oklch(0.5_0.09_185)]">scratch</div>
+				<div class="rounded-md bg-[oklch(0.92_0.04_185)] px-2 py-1 font-medium text-[oklch(0.4_0.08_185)]">Inbox</div>
+				<div class="px-2 py-1">Tasks</div>
+				<div class="px-2 py-1">Contacts</div>
+				<div class={ "flex items-center justify-between rounded-md px-2 py-1 ring-1 ring-[oklch(0.8_0.1_185)]", landing.Pop } style={ landing.Delay(3000) }>Reports<span class="size-1.5 rounded-full bg-[oklch(0.65_0.13_185)]"></span></div>
+			</div>
+			<div class="min-w-0 flex-1 p-3">
+				<div class={ "mb-2 font-semibold", landing.FadeIn } style={ landing.Delay(400) }>Inbox</div>
+				@buildRow(600, "Quarterly numbers", "9:41")
+				@buildRow(750, "Onboarding checklist", "9:12")
+				@buildRow(900, "Renew the domain", "Mon")
+				@buildRow(1050, "Team offsite ideas", "Sun")
+			</div>
+			<div class={ "flex w-[148px] shrink-0 flex-col gap-2 border-l border-[oklch(0.93_0.005_200)] bg-white p-3", landing.SlideFromRight } style={ landing.Delay(1300) }>
+				<div class="font-semibold">Chat</div>
+				<div class={ "self-end rounded-lg bg-[oklch(0.94_0.03_185)] px-2 py-1.5 leading-snug", landing.FadeUp } style={ landing.Delay(1800) }>Add a reports page with weekly totals</div>
+				<div class={ "rounded-lg bg-[oklch(0.97_0.003_260)] px-2 py-1.5 leading-snug", landing.FadeUp } style={ landing.Delay(2500) }>Added /reports with a chart and a test.</div>
+			</div>
+		</div>
+	}
+}
+
+templ buildRow(delay int, title, when string) {
+	<div class={ "flex items-center gap-2 border-b border-[oklch(0.95_0.004_200)] py-2", landing.FadeUp } style={ landing.Delay(delay) }>
+		<span class="size-3 shrink-0 rounded-[4px] border border-[oklch(0.8_0.01_200)]"></span>
+		<span class="min-w-0 flex-1 truncate">{ title }</span>
+		<span class="text-[oklch(0.6_0.01_260)]">{ when }</span>
+	</div>
+}
+
+// The Review visual: the diff's lines come in, a review comment pops up on a
+// line, the agent's reply follows, and the thread resolves.
+templ scratchReviewVisual() {
+	@landing.Visual() {
+		<div class="flex h-full flex-col text-[12px]">
+			<div class="flex items-center justify-between border-b border-[oklch(0.93_0.005_200)] bg-[oklch(0.975_0.005_190)] px-4 py-2.5">
+				<span class="font-mono font-medium">pkg/reports/web.go</span>
+				<span class="font-mono"><span class="text-[oklch(0.55_0.13_150)]">+24</span> <span class="text-[oklch(0.58_0.16_25)]">−3</span></span>
+			</div>
+			<div class="font-mono text-[11.5px] leading-[22px]">
+				@diffLine(100, " ", "func (s *Server) weekly(w http.ResponseWriter, r *http.Request) {")
+				@diffLine(250, "-", "	rows, _ := s.db.WeeklyTotals(r.Context())")
+				@diffLine(400, "+", "	rows, err := s.db.WeeklyTotals(r.Context())")
+				@diffLine(550, "+", "	if err != nil {")
+				@diffLine(700, "+", "		return errors.Wrap(err, \"weekly totals\")")
+				@diffLine(850, "+", "	}")
+				@diffLine(1000, " ", "	s.render(w, r, reports.Weekly(rows))")
+			</div>
+			<div class="flex flex-col gap-2 p-3">
+				<div class={ "flex gap-2 rounded-lg border border-[oklch(0.92_0.01_260)] bg-white p-2.5 shadow-sm origin-top-left", landing.Pop } style={ landing.Delay(1500) }>
+					<span class="grid size-5 shrink-0 place-items-center rounded-full bg-[oklch(0.6_0.1_250)] text-[10px] font-semibold text-white">N</span>
+					<span class="leading-snug">Say which week failed in the error.</span>
+				</div>
+				<div class={ "flex items-center gap-2 rounded-lg bg-[oklch(0.96_0.03_185)] p-2.5 origin-top-left", landing.Pop } style={ landing.Delay(2300) }>
+					<span class="grid size-5 shrink-0 place-items-center rounded-full bg-[oklch(0.55_0.09_185)] text-[10px] font-semibold text-white">C</span>
+					<span class="min-w-0 flex-1 leading-snug">Done in 3f2a1c, with a test.</span>
+					<span class={ "rounded-full bg-[oklch(0.9_0.06_150)] px-2 py-0.5 text-[10.5px] font-medium text-[oklch(0.4_0.1_150)]", landing.FadeIn } style={ landing.Delay(2800) }>Resolved</span>
+				</div>
+			</div>
+		</div>
+	}
+}
+
+templ diffLine(delay int, sign, code string) {
+	<div class={ "flex whitespace-pre px-4", diffLineClass(sign), landing.FadeIn } style={ landing.Delay(delay) }>
+		<span class="w-4 shrink-0 select-none opacity-60">{ sign }</span>
+		<span class="min-w-0 overflow-hidden text-ellipsis whitespace-pre">{ code }</span>
+	</div>
+}
+
+func diffLineClass(sign string) string {
+	switch sign {
+	case "+":
+		return "bg-[oklch(0.96_0.04_150)] text-[oklch(0.35_0.08_150)]"
+	case "-":
+		return "bg-[oklch(0.96_0.03_25)] text-[oklch(0.42_0.12_25)]"
+	}
+	return ""
+}

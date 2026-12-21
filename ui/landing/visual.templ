@@ -1,0 +1,26 @@
+package landing
+
+// Visual frames an animated step visual: a card drawn at a design width of
+// 448px and zoomed to the width it is given, text and all, since its text is
+// imagery. Its children are the end frame, which is all a visitor without
+// script or who asks for reduced motion sees.
+//
+// browser/landing.ts plays it while its step is shown and on screen: it sets
+// data-play="start" on the root, then "run", then data-done once the last
+// part's transition has ended, which shows a replay button under the card.
+// So a part declares its start frame and motion with a preset (FadeUp, Pop,
+// ...) and its place in the choreography with Delay:
+//
+//	<div class={ landing.FadeUp } style={ landing.Delay(300) }>
+//
+// The card is decoration: aria-hidden. The replay button is the one control.
+templ Visual() {
+	<div class="@container grid w-full max-w-md justify-items-end gap-2" data-slot="landing-visual">
+		<div class="w-[448px] overflow-hidden squircle-xl bg-white text-[oklch(0.208_0.015_264.2)] shadow-[0_30px_70px_-30px_hsl(200,40%,10%,0.5),0_0_0_1px_oklch(0.94_0.004_264)] select-none [zoom:tan(atan2(100cqw,448px))]" aria-hidden="true">
+			{ children... }
+		</div>
+		<button type="button" class="invisible grid size-8 place-items-center rounded-full border border-border bg-white text-muted-foreground shadow-sm hover:text-foreground in-data-[done]:visible" aria-label="Replay" data-slot="landing-visual-replay">
+			<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+		</button>
+	</div>
+}

@@ -84,11 +84,11 @@ templ TodoChatListView(p TodoProps) {
 	if len(p.ChatItems) == 0 {
 		<div class="mail-empty">Nothing here.</div>
 	} else {
-		<div class="mail-list">
+		@uikit.List("Tasks") {
 			for _, item := range p.ChatItems {
 				@TodoChatRow(item)
 			}
-		</div>
+		}
 	}
 }
 
@@ -124,11 +124,11 @@ templ TodoListView(p TodoProps) {
 	if len(p.Tasks) == 0 {
 		<div class="mail-empty">Nothing here.</div>
 	} else {
-		<div class="mail-list">
+		@uikit.List("Tasks") {
 			for _, task := range p.Tasks {
 				@TodoRow(task, p.View)
 			}
-		</div>
+		}
 	}
 }
 

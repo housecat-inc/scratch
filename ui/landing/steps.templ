@@ -1,0 +1,70 @@
+package landing
+
+import "strconv"
+
+// Step pairs a title and its copy with a visual, usually a Visual. Key is
+// unique among its Steps.
+type Step struct {
+	Description string
+	Key         string
+	Title       string
+	Visual      templ.Component
+}
+
+type StepsProps struct {
+	ID string
+	// Illustration is a wide drawing along the section's bottom, mirrored, under
+	// the copy: an image in ui/dist, such as img/landing/cat-playing-with-mouse-wide-black.avif.
+	Illustration string
+	Label        string
+	Steps        []Step
+}
+
+// Steps shows what a product does, a step at a time. On a phone each step's
+// title, copy and visual stack; from md each step is a row, copy beside its
+// visual. From lg, when motion is allowed, browser/landing.ts pins the section
+// for a screen's worth of scrolling per step: the visuals stack in one place
+// and the current one shows, the current step's copy opens, and its title's
+// underline fills as the scroll runs through it. A title is a button that
+// scrolls to its step.
+templ Steps(p StepsProps) {
+	<section id={ p.ID } class="group/steps relative bg-background" aria-label={ p.Label } style={ "--steps: " + strconv.Itoa(len(p.Steps)) } data-slot="landing-steps">
+		<div class="relative isolate overflow-hidden lg:group-[.is-pinning]/steps:sticky lg:group-[.is-pinning]/steps:top-(--landing-nav-h) lg:group-[.is-pinning]/steps:flex lg:group-[.is-pinning]/steps:h-[calc(100svh-var(--landing-nav-h))] lg:group-[.is-pinning]/steps:flex-col lg:group-[.is-pinning]/steps:justify-center" data-slot="landing-steps-frame">
+			<div class="landing-wide relative z-[1] grid gap-6 py-(--landing-section-pad) md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-x-10 md:gap-y-20 lg:gap-x-14 lg:group-[.is-pinning]/steps:py-8">
+				<div class="contents lg:group-[.is-pinning]/steps:grid lg:group-[.is-pinning]/steps:content-start lg:group-[.is-pinning]/steps:gap-5 lg:group-[.is-pinning]/steps:self-center">
+					for i, s := range p.Steps {
+						@stepEntry(p.ID, i, s)
+					}
+				</div>
+				<div class="contents lg:group-[.is-pinning]/steps:grid lg:group-[.is-pinning]/steps:items-center">
+					for i, s := range p.Steps {
+						<div id={ p.ID + "-" + s.Key } class="mb-6 grid w-full place-items-center self-center max-md:justify-items-start md:m-0 lg:group-[.is-pinning]/steps:pointer-events-none lg:group-[.is-pinning]/steps:translate-y-2 lg:group-[.is-pinning]/steps:opacity-0 lg:group-[.is-pinning]/steps:transition-[opacity,translate] lg:group-[.is-pinning]/steps:duration-500 lg:group-[.is-pinning]/steps:ease-[cubic-bezier(0.2,0.7,0.2,1)] lg:group-[.is-pinning]/steps:[grid-area:1/1] lg:group-[.is-pinning]/steps:[&.is-active]:pointer-events-auto lg:group-[.is-pinning]/steps:[&.is-active]:translate-y-0 lg:group-[.is-pinning]/steps:[&.is-active]:opacity-100" style={ "order: " + strconv.Itoa(i*2+1) } data-slot="landing-steps-visual">
+							@s.Visual
+						</div>
+					}
+				</div>
+			</div>
+			if p.Illustration != "" {
+				<div class="landing-wide relative h-[clamp(8rem,20vw,15rem)] lg:group-[.is-pinning]/steps:h-[clamp(6rem,14vw,11rem)]" aria-hidden="true">
+					<img src={ Asset(p.Illustration) } alt="" class="absolute bottom-0 left-[calc(var(--landing-gutter)-1rem)] -z-10 block h-full w-auto max-w-none -scale-x-100" loading="lazy" decoding="async"/>
+				</div>
+			}
+		</div>
+		<div class="hidden h-[calc(var(--steps)*65svh)] lg:group-[.is-pinning]/steps:block" aria-hidden="true" data-slot="landing-steps-run"></div>
+	</section>
+}
+
+templ stepEntry(id string, i int, s Step) {
+	<div class="group/step min-w-0 self-center max-md:max-w-[28rem]" style={ "order: " + strconv.Itoa(i*2) } data-target={ id + "-" + s.Key } data-slot="landing-steps-entry">
+		<h3 class="landing-step-title m-0 text-balance text-(--step-ink,inherit) transition-colors duration-300 motion-reduce:transition-none lg:group-[.is-pinning]/steps:[--step-ink:color-mix(in_srgb,var(--foreground)_50%,transparent)] lg:group-[.is-pinning]/steps:group-[.is-active]/step:[--step-ink:var(--foreground)] lg:group-[.is-pinning]/steps:group-[.is-done]/step:[--step-ink:color-mix(in_srgb,var(--foreground)_65%,transparent)]">
+			<button type="button" class="cursor-pointer text-left [color:inherit] [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary" aria-controls={ id + "-" + s.Key } data-slot="landing-steps-link">
+				<span class="landing-fill" data-slot="landing-steps-fill">{ s.Title }</span>
+			</button>
+		</h3>
+		<div class="grid grid-rows-[1fr] transition-[grid-template-rows] duration-[420ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none lg:group-[.is-pinning]/steps:grid-rows-[0fr] lg:group-[.is-pinning]/steps:group-[.is-active]/step:grid-rows-[1fr]">
+			<div class="min-h-0 overflow-hidden">
+				<p class="landing-copy mt-3.5 max-w-prose">{ s.Description }</p>
+			</div>
+		</div>
+	</div>
+}

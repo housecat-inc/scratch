@@ -20,7 +20,7 @@ func TestWorkflowBrowser(t *testing.T) {
 
 			r.Eventually(func() bool { return editableFormValue(h, "f_name") == "Ada|true" }, testkit.BrowserWaitTimeout, testkit.BrowserPollInterval)
 			h.ElementTextContains(".chat-turn.role-assistant .chat-md", "Ada")
-			h.ElementTextContains(".mail-reader-head", "Completed")
+			h.ElementTextContains("[data-slot=gm-reader-head]", "Completed")
 		})
 
 		t.Run("starts when selected from the workflow menu", func(t *testing.T) {
@@ -28,7 +28,7 @@ func TestWorkflowBrowser(t *testing.T) {
 			h.Open("/")
 			h.SelectOption(`[name="workflow_type"]`, "greet")
 
-			h.ElementTextContains(".mail-reader-title", "Greet")
+			h.ElementTextContains("[data-slot=reader-title]", "Greet")
 			h.ElementTextContains(".chat-row-label", "What should I call you?")
 		})
 
@@ -40,7 +40,7 @@ func TestWorkflowBrowser(t *testing.T) {
 			h.Click("#elicit-decline")
 
 			h.ElementTextContains(".chat-turn.role-user .chat-bubble", "Declined")
-			h.ElementTextContains(".mail-reader-head", "Completed")
+			h.ElementTextContains("[data-slot=gm-reader-head]", "Completed")
 		})
 
 		t.Run("reruns the greeting after editing the name", func(t *testing.T) {
@@ -60,7 +60,7 @@ func TestWorkflowBrowser(t *testing.T) {
 
 			r.Eventually(func() bool { return editableFormValue(h, "f_name") == "Grace|true" }, testkit.BrowserWaitTimeout, testkit.BrowserPollInterval)
 			h.ElementTextContains(".chat-turn.role-assistant .chat-md", "Grace")
-			h.ElementTextContains(".mail-reader-head", "Completed")
+			h.ElementTextContains("[data-slot=gm-reader-head]", "Completed")
 		})
 
 		t.Run("forks the name form into a new runnable workflow", func(t *testing.T) {
@@ -77,7 +77,7 @@ func TestWorkflowBrowser(t *testing.T) {
 			h.Click("#elicit-accept")
 
 			h.ElementTextContains(".chat-turn.role-assistant .chat-md", "Bob")
-			h.ElementTextContains(".mail-reader-head", "Completed")
+			h.ElementTextContains("[data-slot=gm-reader-head]", "Completed")
 		})
 	})
 
@@ -86,9 +86,9 @@ func TestWorkflowBrowser(t *testing.T) {
 			h := newHarness(t)
 			h.Open("/")
 			h.SelectOption(`[name="workflow_type"]`, "stream")
-			h.ElementTextContains(".mail-reader-head", "Running")
+			h.ElementTextContains("[data-slot=gm-reader-head]", "Running")
 
-			h.ElementTextContains(".mail-reader-head", "Completed")
+			h.ElementTextContains("[data-slot=gm-reader-head]", "Completed")
 			h.ElementTextContains("#wf-body", "Done ✓")
 		})
 	})
@@ -99,7 +99,7 @@ func TestWorkflowBrowser(t *testing.T) {
 			h.Open("/")
 			h.SelectOption(`[name="workflow_type"]`, "update-claude")
 
-			h.ElementTextContains(".mail-reader-title", "Update Claude Code")
+			h.ElementTextContains("[data-slot=reader-title]", "Update Claude Code")
 			h.ElementTextContains("#wf-body", "Update Claude Code to the latest version?")
 		})
 	})

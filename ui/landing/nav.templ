@@ -1,0 +1,32 @@
+package landing
+
+import "github.com/housecat-inc/scratch/ui/components/button"
+
+type NavProps struct {
+	Brand     string
+	BrandHref string
+	CTA       Link
+	Links     []Link
+}
+
+// Nav is the page's top bar: the brand, its links and a call to action, pinned
+// to the top over a blur of what scrolls under it.
+templ Nav(p NavProps) {
+	<header class="sticky top-0 z-50 h-(--landing-nav-h) border-b border-border/60 bg-background/80 backdrop-blur-md">
+		<div class="landing-wide flex h-full items-center gap-8">
+			<a href={ templ.SafeURL(p.BrandHref) } class="font-['Concourse_8'] text-2xl text-primary">{ p.Brand }</a>
+			<nav class="flex items-center gap-6 max-sm:hidden" aria-label="Main">
+				for _, l := range p.Links {
+					<a href={ templ.SafeURL(l.Href) } class="type-body-300 hover:text-primary">{ l.Label }</a>
+				}
+			</nav>
+			if p.CTA.Href != "" {
+				<div class="ml-auto">
+					@button.Button(button.Props{Href: p.CTA.Href, Size: button.SizeSm}) {
+						{ p.CTA.Label }
+					}
+				</div>
+			}
+		</div>
+	</header>
+}
